@@ -763,7 +763,7 @@ function managedReport(): array
             $error_categories[mb_substr((string) $category['category'], 0, 100)] = intval($category['logged']);
         }
     }
-    $clients = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM clients WHERE client_archived_at IS NULL AND client_lead = 0"))[0] ?? 0);
+    $clients = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM clients WHERE client_archived_at IS NULL AND client_lead = 0" . clientNotOwnSql('client_id')))[0] ?? 0);
 
     // Who holds the seats - the active agents (not the support user, which takes none), then the
     // invites waiting in date - as getAgentSeatsTaken() counts them. API / service accounts are
@@ -1686,7 +1686,8 @@ function managedIssueTicketOpen(array $row, string $key, string $tone, string $t
     $name = (string) $row['managed_instance_name'];
     $subject = mb_strimwidth("$name: " . managedIssueTitle($key, $text), 0, 200, '...');
     $prefix = escapeSql((string) $settings['config_ticket_prefix']);
-    $billable = intval($settings['config_ticket_default_billable']) ? 1 : 0;
+    // Never billable on your own company's record - our own work (functions/ticket_internal.php)
+    $billable = intval($settings['config_ticket_default_billable']) && !clientIsOwn($client_id) ? 1 : 0;
     $category = ticketCategoryId($category_id);
     $priority = $tone === 'danger' ? 'High' : 'Medium';
     $details = mysqli_real_escape_string($mysqli, managedIssueDetailsHtml($row, $key, $text));
@@ -1712,7 +1713,7 @@ function managedIssueTicketOpen(array $row, string $key, string $tone, string $t
  */
 function managedIssueTicket(array $row, array $issue, int $category_id): string
 {
-    global $mysqli, $config_internal_client_id;
+    global $mysqli;
 
     $instance_id = intval($row['managed_instance_id']);
     $issue_id = intval($issue['managed_issue_id']);
@@ -1740,7 +1741,7 @@ function managedIssueTicket(array $row, array $issue, int $category_id): string
     // Its client's, or your own company's when it has none - with neither, it waits for one
     $client_id = intval($row['managed_instance_client_id']);
     if (!$client_id || !mysqli_fetch_row(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"))) {
-        $client_id = intval($config_internal_client_id ?? 0);
+        $client_id = ownClientId();
     }
     if (!$client_id) {
         return '';
@@ -2124,11 +2125,11 @@ function managedErrorRow($error_id): ?array
  */
 function managedInstanceTicketClient(array $row): int
 {
-    global $mysqli, $config_internal_client_id;
+    global $mysqli;
 
     $client_id = intval($row['managed_instance_client_id']);
     if (!$client_id || !mysqli_fetch_row(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"))) {
-        $client_id = intval($config_internal_client_id ?? 0);
+        $client_id = ownClientId();
     }
     return $client_id;
 }

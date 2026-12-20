@@ -77,6 +77,10 @@ if (isset($_POST['client_is_lead'])) {
 } else {
     $lead = 0; // Default: Not a lead
 }
+// Your own company's client record is no lead (clientIsOwn(), functions/auth.php)
+if (!empty($client_row['client_id']) && clientIsOwn($client_row['client_id'])) {
+    $lead = 0;
+}
 
 if (isset($_POST['client_notes'])) {
     $notes = escapeSql($_POST['client_notes']);

@@ -810,7 +810,7 @@ function networkFormSet($post, $client_id, &$error = '', &$note = '') {
     $type = isset(NETWORK_TYPES[$post['type'] ?? '']) ? $post['type'] : networkGuessType($name, $post['description'] ?? '');
     $location_id = $client_id ? intval(assetClientOwnedId('location', $post['location_id'] ?? 0, $client_id)) : 0;
     $vendor_id = intval($post['vendor_id'] ?? 0);
-    if ($vendor_id && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM vendors WHERE vendor_id = $vendor_id AND vendor_client_id IN (0, $client_id) LIMIT 1"))) {
+    if ($vendor_id && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM vendors WHERE vendor_id = $vendor_id AND (vendor_client_id = $client_id OR " . vendorOursSql() . ") LIMIT 1"))) {
         $vendor_id = 0;
     }
 

@@ -24,6 +24,7 @@ require_once __DIR__ . '/functions/domain.php';
 require_once __DIR__ . '/functions/certificate.php';
 require_once __DIR__ . '/functions/network.php';
 require_once __DIR__ . '/functions/user.php';
+require_once __DIR__ . '/functions/user_contact.php';
 require_once __DIR__ . '/functions/picture.php';
 require_once __DIR__ . '/functions/roles.php';
 require_once __DIR__ . '/functions/api_keys.php';

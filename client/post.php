@@ -144,7 +144,7 @@ if (isset($_POST['add_ticket'])) {
 
     $ticket_number = mysqli_insert_id($mysqli);
 
-    mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$config_ticket_prefix', ticket_number = $ticket_number, ticket_source = 'Portal', ticket_category = $category, ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_status = 1, ticket_billable = $config_ticket_default_billable, ticket_created_by = $session_user_id, ticket_contact_id = $session_contact_id, ticket_asset_id = $asset, ticket_url_key = '$url_key', ticket_client_id = $session_client_id");
+    mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$config_ticket_prefix', ticket_number = $ticket_number, ticket_source = 'Portal', ticket_category = $category, ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_status = 1, ticket_billable = " . (clientIsOwn($session_client_id) ? 0 : intval($config_ticket_default_billable)) . ", ticket_created_by = $session_user_id, ticket_contact_id = $session_contact_id, ticket_asset_id = $asset, ticket_url_key = '$url_key', ticket_client_id = $session_client_id");
     $ticket_id = mysqli_insert_id($mysqli);
     applyTicketSla($ticket_id);
 
@@ -1243,7 +1243,7 @@ if (isset($_POST['portal_pay'])) {
 
     $booked = billingStripeBook($charge['pi'], $session_client_id, ['name' => $contact_name, 'how' => 'Saved card', 'via' => 'in the client portal']);
     if (!$booked['ok']) {
-        $pi_id = escapeSql((string) $charge['pi']->id);
+        $pi_id = (string) $charge['pi']->id;
         logApp("Stripe", "error", "Saved card payment $pi_id for client $session_client_id went through but could not be booked: " . $booked['error']);
         appNotify("Invoice Payment", "A card payment of " . escapeSql(billingMoney($selection['charge'], $selection['currency'])) . " from " . escapeSql($session_client_name) . " went through in the client portal but could not be recorded - $pi_id", "/agent/invoices.php?client_id=$session_client_id", $session_client_id);
         flashAlert('Your card was charged, but we could not record the payment here - we have been told and will put it right', 'error');
@@ -1357,11 +1357,12 @@ if (isset($_POST['create_stripe_customer'])) {
 
             // Create new customer in Stripe
             $customer = $stripe->customers->create([
+                // The contact's email and name as they are - $session_contact_email and $session_contact_name are escaped for queries
                 'name' => $session_client_name,
-                'email' => $session_contact_email,
+                'email' => (string) $contact['contact_email'],
                 'metadata' => [
                     'itflow_client_id' => $session_client_id,
-                    'consent_by' => $session_contact_name
+                    'consent_by' => (string) $contact['contact_name']
                 ]
             ]);
 
@@ -1653,7 +1654,8 @@ if (isset($_GET['delete_saved_payment'])) {
         redirect("saved_payment_methods.php");
     }
 
-    $payment_method_id = escapeSql($saved_payment['saved_payment_provider_method']);
+    // As Stripe has it - it goes to Stripe and the logs, not into a query
+    $payment_method_id = (string) $saved_payment['saved_payment_provider_method'];
 
     $saved_payment_id = intval($saved_payment['saved_payment_id']);
     $saved_payment_description = escapeHtml($saved_payment['saved_payment_description']);

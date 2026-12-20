@@ -20,6 +20,11 @@
  *   [data-settings-depends-on=name]  faded while that switch is off
  *   [data-settings-untracked]     a field sent with a button, not saved -
  *                                 changing it isn't a change to save
+ *   select[data-settings-confirm] a picker whose change can't be undone: Save
+ *                                 asks first (data-settings-confirm is the
+ *                                 question, -button its button) when it is
+ *                                 off its data-settings-saved value and the
+ *                                 picked option has data-settings-confirm-text
  *
  * Loaded on every admin page (includes/footer.php); it does nothing where
  * none of these are.
@@ -75,6 +80,45 @@
 
         form.addEventListener('input', show);
         form.addEventListener('change', show);
+        // A picker whose change can't be undone asks first, in the picked option's own words - before the save goes
+        var confirmed = false;
+        form.addEventListener('submit', function (e) {
+            if (confirmed || typeof itflowConfirm !== 'function') {
+                return;
+            }
+            var ask = null;
+            form.querySelectorAll('select[data-settings-confirm]').forEach(function (select) {
+                var option = select.selectedOptions[0];
+                if (!ask && option && !select.disabled && select.value !== select.dataset.settingsSaved && option.dataset.settingsConfirmText) {
+                    ask = {title: select.dataset.settingsConfirm, text: option.dataset.settingsConfirmText, button: select.dataset.settingsConfirmButton, danger: true};
+                }
+            });
+            if (!ask) {
+                return;
+            }
+            e.preventDefault();
+            var submitter = e.submitter || null;
+            itflowConfirm(ask).then(function (yes) {
+                if (!yes) {
+                    return;
+                }
+                confirmed = true;
+                if (typeof form.requestSubmit === 'function') {
+                    form.requestSubmit(submitter);
+                    return;
+                }
+                // No requestSubmit - the button that was pressed goes with the form, as it would have
+                if (submitter && submitter.name) {
+                    var carried = document.createElement('input');
+                    carried.type = 'hidden';
+                    carried.name = submitter.name;
+                    carried.value = submitter.value;
+                    form.appendChild(carried);
+                }
+                sending = true;
+                form.submit();
+            });
+        });
         form.addEventListener('submit', function (e) {
             if (!e.defaultPrevented) {
                 sending = true;

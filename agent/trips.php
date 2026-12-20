@@ -16,6 +16,9 @@
  * Agents with Financial access see every trip; anyone else sees the trips
  * they drove or logged, and logs their own.
  *
+ * On your own company's client record, the same as in the main menu - every
+ * trip, the company's - inside that record.
+ *
  * Takes ?driver=, ?client= (or the client pages' ?client_id=), ?location_id=,
  * ?ticket_id=, ?expense_id= (a mileage expense's trips), ?invoice_id= (an
  * invoice's), ?show= (mine, client, ticket, own, to_pay, to_bill), the date
@@ -29,7 +32,8 @@ $order = "DESC";
 // If client_id is in URI then show client Side Bar and client header
 if (isset($_GET['client_id'])) {
     require_once "includes/inc_all_client.php";
-    $client_page = true;
+    // A client's trips - your own company's record has the company's, every one, as the main menu does
+    $client_page = !$client_is_own;
 } else {
     require_once "includes/inc_all.php";
     $client_page = false;
@@ -179,7 +183,7 @@ $add_url = 'modals/trip/trip_add.php' . ($client_page ? "?client_id=$client_id" 
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <a class="dropdown-item ajax-modal" href="#"
-                        data-modal-url="<?= buildExportModalUrl('modals/trip/trip_export.php', ['client_id', 'client', 'driver', 'location_id', 'ticket_id', 'show', 'q'], ['dtf' => $dtf, 'dtt' => $dtt]) ?>">
+                        data-modal-url="<?= buildExportModalUrl('modals/trip/trip_export.php', array_merge($client_page ? ['client_id'] : [], ['client', 'driver', 'location_id', 'ticket_id', 'show', 'q']), ['dtf' => $dtf, 'dtt' => $dtt]) ?>">
                         <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
                     <?php if ($pay_back && $can_manage) { ?>
@@ -200,7 +204,7 @@ $add_url = 'modals/trip/trip_add.php' . ($client_page ? "?client_id=$client_id" 
     <div class="card-header py-3">
         <form autocomplete="off">
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
-            <?php if ($client_page) { ?>
+            <?php if (isset($_GET['client_id'])) { ?>
                 <input type="hidden" name="client_id" value="<?= $client_id ?>">
             <?php } ?>
             <?php foreach (['location_id' => $location_filter, 'ticket_id' => $ticket_filter, 'expense_id' => $expense_filter, 'invoice_id' => $invoice_filter] as $key => $value) {

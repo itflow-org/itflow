@@ -26,7 +26,7 @@ function aiClientBriefingContext($client_id, $days = 90) {
     global $mysqli;
     $client_id = intval($client_id);
     $days = isset(aiBriefingPeriods()[intval($days)]) ? intval($days) : 90;
-    $access = clientOverviewAccess();
+    $access = clientOverviewAccess($client_id);
     $client = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name, client_type, client_lead, client_notes, client_currency_code, client_created_at, client_archived_at FROM clients WHERE client_id = $client_id"));
     if (!$client) {
         return null;

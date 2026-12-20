@@ -468,6 +468,11 @@ function portalInviteAccept(array $invite, array $in, &$error = '') {
         $error = 'This address can\'t sign up - ask your company\'s primary contact or us to give you access.';
         return 0;
     }
+    // One of our agents on our own client record signs in as an agent (functions/user_contact.php)
+    if ($who['state'] === 'contact' && contactAgent($who['contact_id'])) {
+        $error = 'This address belongs to one of our agents, who sign in to ITFlow, not the client portal.';
+        return 0;
+    }
     if ($signup && portalSignupClientFor($email) !== $client_id) {
         $error = 'Signing up has been turned off for ' . $invite['client_name'] . ' - ask your company\'s primary contact or us to invite you.';
         return 0;

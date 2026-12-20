@@ -139,11 +139,38 @@ function clientMergeAccessChanges($from_id, $into_id) {
 }
 
 /**
+ * What a merge does when your own company's client record (clientIsOwn()) is one of the two, for the merge window to say
+ * first - it can't be undone, and clientMerge() says it only after. Merged away, the kept client becomes your own - its
+ * tickets not invoiced yet stop being billable and its vendors become yours; merged into, that happens to what comes
+ * across (ownClientPickWords()). '' with neither your own, or nothing to say.
+ */
+function clientMergeOwnNote($from_id, $into_id) {
+    $from_id = intval($from_id);
+    $into_id = intval($into_id);
+    if (clientIsOwn($from_id)) {
+        $name = (string) getFieldById('clients', $into_id, 'client_name');
+        $words = ownClientPickWords(ownClientPickCounts([$into_id])[$into_id] ?? []);
+        return "This is your own company's client record - merging makes " . html_entity_decode($name, ENT_QUOTES, 'UTF-8') . ' your own instead.'
+            . ($words['does'] !== '' ? ' That ' . $words['does'] . '.' : '') . ($words['running'] !== '' ? ' ' . ucfirst($words['running']) : '');
+    }
+    if (clientIsOwn($into_id)) {
+        $name = (string) getFieldById('clients', $into_id, 'client_name');
+        $words = ownClientPickWords(ownClientPickCounts([$from_id])[$from_id] ?? [], "this client's");
+        if ($words['does'] === '' && $words['running'] === '') {
+            return '';
+        }
+        return html_entity_decode($name, ENT_QUOTES, 'UTF-8') . " is your own company's client record."
+            . ($words['does'] !== '' ? ' Merging ' . $words['does'] . '.' : '') . ($words['running'] !== '' ? ' ' . ucfirst($words['running']) : '');
+    }
+    return '';
+}
+
+/**
  * Merge $from_id into $into_id - every record moves, the kept client's own settings stay, and
  * $from_id is left archived and empty. Returns a list of notes on what needed a choice.
  */
 function clientMerge($from_id, $into_id) {
-    global $mysqli;
+    global $mysqli, $config_internal_client_id;
     $from = intval($from_id);
     $into = intval($into_id);
     $notes = [];
@@ -224,8 +251,25 @@ function clientMerge($from_id, $into_id) {
         mysqli_query($mysqli, "UPDATE clients SET client_notes = '" . escapeSql($merged_notes) . "' WHERE client_id = $into");
     }
 
-    // Your own company's record, if it was this one
+    // Your own company's record, if it was this one - the kept one is now
     mysqli_query($mysqli, "UPDATE settings SET config_internal_client_id = $into WHERE config_internal_client_id = $from");
+    if (mysqli_affected_rows($mysqli) > 0) {
+        $config_internal_client_id = $into;
+    }
+    // On your own company's record the tickets are our own work: those not invoiced yet that came with it, or were on the
+    // record that is your own now, and its recurring tickets, stop being billable (ticketOwnWorkUnbill(), functions/ticket_internal.php)
+    // - and the vendors are ours
+    if (clientIsOwn($into)) {
+        $unbilled = ticketOwnWorkUnbill($into);
+        if ($unbilled) {
+            $notes[] = "$unbilled " . ($unbilled === 1 ? "ticket not invoiced yet isn't" : "tickets not invoiced yet aren't") . " billable any more - your own company's client record isn't billed";
+        }
+        // And its vendors are ours - it has none of its own (vendorsMoveToOurs(), functions/vendor.php)
+        $moved = vendorsMoveToOurs($into, $twice);
+        if ($moved) {
+            $notes[] = "$moved " . ($moved === 1 ? 'vendor is' : 'vendors are') . " your own now - your own company's client record has none of its own" . ($twice ? '; ' . vendorsTwiceText($twice, true) : '');
+        }
+    }
 
     // What's left: archived and empty, its name saying where it went
     $left_name = mb_substr($rows[$from]['client_name'] . ' (merged into ' . $rows[$into]['client_name'] . ')', 0, 200);
@@ -242,7 +286,7 @@ function clientMerge($from_id, $into_id) {
  * payments and history, documents with their versions and pictures, domains with their DNS records, contacts with their
  * portal sign-ins, and every link between their records. Other clients' tickets come off their projects. The company's
  * own records that only named them - expenses, purchasing lines, import rules, RMM, phone system domains, managed
- * instances, AI usage - stay, with no client. Stock isn't put back: what was invoiced went out. The caller checks rights
+ * instances, AI usage, and your own company's vendors - stay, with no client. Stock isn't put back: what was invoiced went out. The caller checks rights
  * and reconciled money (reconcileClientLock()) first, and logs it. How many clients were deleted - 1, or 0.
  */
 function clientDeleteForGood($client_id) {
@@ -324,7 +368,8 @@ function clientDeleteForGood($client_id) {
     if ($has('rmm_alerts', 'rmm_alert_asset_id')) {
         mysqli_query($mysqli, "UPDATE rmm_alerts SET rmm_alert_asset_id = 0 WHERE rmm_alert_asset_id IN ($assets)");
     }
-    // Their contacts' portal sign-ins, as a contact deleted on its own loses its own
+    // Their contacts are no agent's (functions/user_contact.php), and lose their portal sign-ins, as a contact deleted on its own does
+    userContactUnlink($ids("SELECT contact_id FROM contacts WHERE contact_client_id = $client_id"));
     foreach ($ids("SELECT contact_user_id FROM contacts WHERE contact_client_id = $client_id AND contact_user_id > 0") as $user_id) {
         mysqli_query($mysqli, "DELETE FROM users WHERE user_id = $user_id AND user_type = 2");
         if (passkeysReady()) {
@@ -336,6 +381,10 @@ function clientDeleteForGood($client_id) {
     // The records themselves - the company's own that only named them stay, with no client; logs and notifications last
     $keep = ['expenses', 'recurring_expenses', 'order_items', 'po_items', 'expense_import_rules', 'income_import_rules',
         'rmm_clients', 'rmm_devices', 'rmm_alerts', 'rmm_networks', 'rmm_seen', 'phone_domains', 'managed_instances', 'ai_usage'];
+    // Your own company's vendors are ours (vendorOursSql()) - they stay too
+    if (clientIsOwn($client_id)) {
+        $keep[] = 'vendors';
+    }
     $last = ['logs', 'notifications'];
     foreach (clientMergeTables() as [$table, $column]) {
         if (!in_array($table, $last, true)) {
@@ -362,4 +411,102 @@ function clientDeleteForGood($client_id) {
     // The company's own-client setting doesn't point at a client that is gone
     mysqli_query($mysqli, "UPDATE settings SET config_internal_client_id = 0 WHERE config_internal_client_id = $client_id");
     return $deleted;
+}
+
+/*
+ * ---------- your own company's client record (ownClientId(), functions/auth.php) ----------
+ * Made by setup, and by Create One in Admin > Settings > Company details when there is none.
+ */
+
+/**
+ * What making a client your own would change, or leave running: its billable tickets not invoiced yet ('tickets'), its
+ * billable recurring tickets ('recurring'), its vendors ('vendors'), its recurring invoices switched on ('invoices') and
+ * its active contracts ('contracts') - [client id => [kind => how many]], a client with none left out - and 'same', the
+ * names of its vendors that one of yours has too. $client_ids: only these.
+ */
+function ownClientPickCounts(array $client_ids = []) {
+    global $mysqli;
+    $ids = array_values(array_filter(array_map('intval', $client_ids)));
+    $of = function ($column) use ($ids) {
+        return $ids ? "$column IN (" . implode(',', $ids) . ")" : "$column > 0";
+    };
+    $counts = [];
+    foreach ([
+        'tickets' => "SELECT ticket_client_id, COUNT(*) FROM tickets WHERE " . $of('ticket_client_id') . " AND ticket_billable = 1 AND ticket_invoice_id = 0 GROUP BY ticket_client_id",
+        'recurring' => "SELECT recurring_ticket_client_id, COUNT(*) FROM recurring_tickets WHERE " . $of('recurring_ticket_client_id') . " AND recurring_ticket_billable = 1 GROUP BY recurring_ticket_client_id",
+        'vendors' => "SELECT vendor_client_id, COUNT(*) FROM vendors WHERE " . $of('vendor_client_id') . " GROUP BY vendor_client_id",
+        'invoices' => "SELECT recurring_invoice_client_id, COUNT(*) FROM recurring_invoices WHERE " . $of('recurring_invoice_client_id') . " AND recurring_invoice_status = 1 AND recurring_invoice_archived_at IS NULL GROUP BY recurring_invoice_client_id",
+        'contracts' => "SELECT contract_client_id, COUNT(*) FROM contracts WHERE " . $of('contract_client_id') . " AND contract_status = 'Active' AND contract_archived_at IS NULL GROUP BY contract_client_id",
+    ] as $kind => $query) {
+        $sql = mysqli_query($mysqli, $query);
+        while ($row = mysqli_fetch_row($sql)) {
+            $counts[intval($row[0])][$kind] = intval($row[1]);
+        }
+    }
+    // Its vendors with the name of one of yours - 'same', their names (vendorsNamedAsOurs(), functions/vendor.php)
+    foreach (vendorsNamedAsOurs($ids) as $client_id => $names) {
+        $counts[$client_id]['same'] = $names;
+    }
+    return $counts;
+}
+
+/**
+ * One client's ownClientPickCounts() in words: ['does' => what it changes for good - "turns Billable off on its 12 tickets
+ * not invoiced yet, and moves its 3 vendors to yours" - 'running' => what goes on - "its 1 recurring invoice keeps running,
+ * though your own client record isn't billed."], each '' with nothing to say. $whose names the client - its, this client's.
+ */
+function ownClientPickWords(array $counts, $whose = 'its') {
+    $count = function ($kind, $word) use ($counts) {
+        $n = intval($counts[$kind] ?? 0);
+        return $n ? "$n $word" . ($n === 1 ? '' : 's') : '';
+    };
+    $tickets = $count('tickets', 'ticket');
+    $recurring = $count('recurring', 'recurring ticket');
+    $vendors = $count('vendors', 'vendor');
+    $running = array_filter([$count('invoices', 'recurring invoice'), $count('contracts', 'active contract')]);
+    $one = intval($counts['invoices'] ?? 0) + intval($counts['contracts'] ?? 0) === 1;
+    // The client named once - "its" from then on
+    $named = false;
+    $who = function () use (&$named, $whose) {
+        $word = $named ? 'its' : $whose;
+        $named = true;
+        return $word;
+    };
+    $does = [];
+    if ($tickets !== '' || $recurring !== '') {
+        $does[] = 'turns Billable off on ' . $who() . ' ' . implode(' and ', array_filter([$tickets !== '' ? "$tickets not invoiced yet" : '', $recurring]));
+    }
+    if ($vendors !== '') {
+        // Those with the name of one of yours end up there twice - named, as vendors can't be merged
+        $does[] = 'moves ' . $who() . " $vendors to yours" . (!empty($counts['same']) ? ' - ' . vendorsTwiceText($counts['same']) : '');
+    }
+    return [
+        'does' => implode(', and ', $does),
+        'running' => $running ? $who() . ' ' . implode(' and ', $running) . ($one ? ' keeps' : ' keep') . " running, though your own client record isn't billed." : '',
+    ];
+}
+
+/**
+ * Make your own company's client record from Company Details - its name and currency, nothing more: your address
+ * stays the main office (functions/offices.php) - and set it as your own. Its id - the one set already, when there is one.
+ */
+function ownClientCreate() {
+    global $mysqli, $config_internal_client_id;
+    $own = ownClientId();
+    if ($own && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $own"))) {
+        return $own;
+    }
+    $company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_currency FROM companies WHERE company_id = 1")) ?: [];
+    $name = trim((string) ($company['company_name'] ?? '')) ?: 'Our company';
+    $currency = (string) ($company['company_currency'] ?? '') ?: 'USD';
+    mysqli_query($mysqli, "INSERT INTO clients SET client_name = '" . escapeSql($name) . "', client_currency_code = '" . escapeSql($currency) . "'");
+    $client_id = intval(mysqli_insert_id($mysqli));
+    $folder = dirname(__DIR__) . "/uploads/clients/$client_id";
+    mkdirMissing($folder);
+    if (is_dir($folder) && !file_exists("$folder/index.php")) {
+        file_put_contents("$folder/index.php", "");
+    }
+    mysqli_query($mysqli, "UPDATE settings SET config_internal_client_id = $client_id WHERE company_id = 1");
+    $config_internal_client_id = $client_id;
+    return $client_id;
 }

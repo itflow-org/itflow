@@ -118,8 +118,8 @@ if (isset($_POST['edit_asset'])) {
 
     $asset_id = intval($_POST['asset_id']);
 
-    // Get Existing Photo and assigned client_id
-    $sql = mysqli_query($mysqli,"SELECT asset_photo, asset_client_id FROM assets WHERE asset_id = $asset_id");
+    // Get Existing Photo, assigned client_id and vendor
+    $sql = mysqli_query($mysqli,"SELECT asset_photo, asset_client_id, asset_vendor_id FROM assets WHERE asset_id = $asset_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
         flashAlert('That asset no longer exists', 'error');
@@ -130,9 +130,9 @@ if (isset($_POST['edit_asset'])) {
 
     enforceClientAccess();
 
-    // The picks have to be this client's own
+    // The picks have to be this client's own - but its vendor stays, even one that isn't the client's any more
     $location = assetClientOwnedId('location', $location, $client_id);
-    $vendor = assetClientOwnedId('vendor', $vendor, $client_id);
+    $vendor = assetClientOwnedId('vendor', $vendor, $client_id, $row['asset_vendor_id']);
     $network = assetClientOwnedId('network', $network, $client_id);
 
     mysqli_query($mysqli,"UPDATE assets SET asset_name = '$name', asset_description = '$description', asset_type = '$type', asset_make = '$make', asset_model = '$model', asset_serial = '$serial', asset_os = '$os', asset_uri = '$uri', asset_uri_2 = '$uri_2', asset_uri_client = '$uri_client', asset_location_id = $location, asset_vendor_id = $vendor, asset_status = '$status', asset_purchase_reference = '$purchase_reference', asset_purchase_date = $purchase_date, asset_warranty_expire = $warranty_expire, asset_install_date = $install_date, asset_physical_location = '$physical_location'" . (isset($_POST['notes']) ? ", asset_notes = '$notes'" : '') . ", asset_favorite = $favorite WHERE asset_id = $asset_id");
@@ -505,7 +505,7 @@ if (isset($_GET['delete_asset_note'])) {
 
     logAudit("Asset", "Edit", "$session_name deleted $asset_note_type note for $asset_name", $client_id, $asset_id);
 
-    flashAlert("Note <strong>$asset_note_type</strong> deleted", 'error');
+    flashAlert("Note <strong>" . escapeHtml(stripslashes($asset_note_type)) . "</strong> deleted", 'error');
 
     redirect();
 

@@ -47,7 +47,7 @@ if (!$form_edit && !$form_client_id) {
     // Leads are quoted, so a quote can be for one - marked, after the clients; an invoice or recurring invoice is made from the lead's own page
     $form_quote = $form_type === 'quote';
     $sql = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation, client_lead" . ($form_legacy_terms ? ', client_net_terms' : '') . " FROM clients WHERE client_archived_at IS NULL"
-        . ($form_quote ? '' : clientNotLeadSql()) . clientScopeSql('clients.client_id') . " ORDER BY " . ($form_quote ? 'client_lead ASC, ' : '') . "client_name ASC");
+        . ($form_quote ? '' : clientNotLeadSql()) . clientNotOwnSql() . clientScopeSql('clients.client_id') . " ORDER BY " . ($form_quote ? 'client_lead ASC, ' : '') . "client_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $form_clients[] = $row;
     }

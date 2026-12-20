@@ -194,7 +194,7 @@ ob_start();
                             <label class="form-label">Client <strong class="text-danger">*</strong></label>
                             <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
-                                <select class="form-select select2" name="client_id" id="changeClientSelect" required <?php if ($client_id) { echo "disabled"; } ?>>
+                                <select class="form-select select2" name="client_id" id="changeClientSelect" required data-own-client="<?= intval($config_internal_client_id ?? 0) ?>" <?php if ($client_id) { echo "disabled"; } ?>>
                                     <option value="">- Select a client -</option>
                                     <?php if (!$client_id) {
                                         // Our own work (functions/ticket_internal.php) - picked already for a copy of an internal ticket
@@ -221,7 +221,8 @@ ob_start();
                             <label class="form-label">Contact </label>
                             <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
-                                <select class="form-select select2" name="contact_id" id="contactSelect" data-selected="<?= $contact_id ?>">
+                                <?php // On your own company's record, your own contact picked first (functions/user_contact.php, agent/js/tickets_add_modal.js) ?>
+                                <select class="form-select select2" name="contact_id" id="contactSelect" data-selected="<?= $contact_id ?>" data-my-contact="<?= intval(userContact($session_user_id)['contact_id'] ?? 0) ?>">
                                     <option value="0">- Nobody -</option>
                                 </select>
                                 <?= quickAddButton('contact', 0) ?>
@@ -365,7 +366,7 @@ ob_start();
                 </div>
 
                 <?php if ($config_module_enable_accounting) { ?>
-                <div class="mb-3" data-client-only>
+                <div class="mb-3" data-billable-only>
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" name="billable" <?php if ($prefill_billable) { echo "checked"; } ?> value="1" id="billable" data-template-field="billable">
                         <label class="form-check-label" for="billable">Mark Billable</label>

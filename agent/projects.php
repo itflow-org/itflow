@@ -19,7 +19,8 @@ $order = "ASC";
 // If client_id is in URI then show client Side Bar and client header
 if (isset($_GET['client_id'])) {
     require_once "includes/inc_all_client.php";
-    $client_query = "AND project_client_id = $client_id";
+    // Your own company's record's with the internal ones (functions/project.php)
+    $client_query = "AND " . projectClientSql($client_id);
     $client_url = "client_id=$client_id&";
 } else {
     require_once "includes/inc_all.php";
@@ -330,7 +331,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                     $flags = projectFlags($row, $s);
                     $flag_keys = array_column($flags, 'key');
                     $edge = array_intersect($flag_keys, ['overdue', 'over_budget']) ? 'danger' : (array_intersect($flag_keys, ['stalled', 'soon']) ? 'warning' : '');
-                    $url = escapeHtml(projectUrl($project_id, $client_url ? $client_id : $row_client_id) . navFromQuery('projects'));
+                    $url = escapeHtml(projectUrl($project_id, $row_client_id) . navFromQuery('projects'));
                     $reference = escapeHtml(projectReference($row));
                     $manager = formatAssignee($row['project_manager'], $row['user_name'], $row['user_avatar'], false, 'No manager');
                     $description = trim(strtok((string) $row['project_description'], "\n"));
@@ -369,13 +370,13 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                             <div class="d-md-none d-flex flex-wrap align-items-center gap-2 mt-1 small">
                                 <?= projectDuePill($row) ?>
                                 <?php if ($s['tickets']) { ?><span class="text-body-secondary"><?= $s['done'] ?>/<?= $s['tickets'] ?> tickets done</span><?php } ?>
-                                <?php if (!$client_url) { ?><span class="text-body-secondary text-truncate"><?= $row_client_id ? escapeHtml($row['client_name']) : 'Internal' ?></span><?php } ?>
+                                <?php if (!$client_url || !$row_client_id) { ?><span class="text-body-secondary text-truncate"><?= $row_client_id ? escapeHtml($row['client_name']) : 'Internal' ?></span><?php } ?>
                             </div>
                         </td>
 
                         <!-- Who it is for -->
                         <td class="itflow-ticket-who-cell">
-                            <?php if (!$client_url) { ?>
+                            <?php if (!$client_url || !$row_client_id) { /* an internal one, on your own company's record too */ ?>
                                 <?php if ($row_client_id) { ?>
                                     <a data-client-card="<?= $row_client_id ?>" class="d-block text-truncate text-body fw-semibold small" href="projects.php?client_id=<?= $row_client_id ?>"><?= escapeHtml($row['client_name']) ?></a>
                                 <?php } else { ?>
@@ -384,7 +385,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                             <?php } ?>
                             <?php if (intval($row['project_contact_id']) && $row['contact_name'] !== null) { ?>
                                 <div class="small text-truncate"><?= contactLink($row_client_id, $row['project_contact_id'], $row['contact_name'], $row['contact_photo'] ?? '') ?></div>
-                            <?php } elseif ($client_url) { ?>
+                            <?php } elseif ($client_url && $row_client_id) { ?>
                                 <span class="small text-body-secondary">-</span>
                             <?php } ?>
                         </td>

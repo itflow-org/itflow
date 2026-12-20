@@ -236,11 +236,11 @@ function ticketPartDelete($part_id, &$error = '') {
 }
 
 /*
- * The SQL that makes a part to bill: billable, on no invoice, its ticket a client's and not archived - and, as
- * its time is, done (resolved or closed) unless $include_open. Over ticket_parts and tickets.
+ * The SQL that makes a part to bill: billable, on no invoice, its ticket a client's - not your own company's - and not
+ * archived - and, as its time is, done (resolved or closed) unless $include_open. Over ticket_parts and tickets.
  */
 function ticketPartsUnbilledSql($include_open = false) {
-    return "ticket_part_billable = 1 AND ticket_part_invoice_id = 0 AND ticket_archived_at IS NULL AND ticket_client_id > 0"
+    return "ticket_part_billable = 1 AND ticket_part_invoice_id = 0 AND ticket_archived_at IS NULL AND ticket_client_id > 0" . clientNotOwnSql('ticket_client_id')
         . ($include_open ? '' : ' AND ticket_status IN (' . TICKET_STATUS_RESOLVED . ', ' . TICKET_STATUS_CLOSED . ')');
 }
 

@@ -19,7 +19,9 @@
  *   -  an email routing rule (mailRouteFor(), functions/mail_route.php) - how the ticket is set up, and its client over
  *      the sender's contact or domain. Never an out-of-office;
  *   -  the sender's contact - at the client whose domain it is, when they are one at more than one
- *      (ticketMailSenderContact()) - or the client whose domain it is;
+ *      (ticketMailSenderContact()) - or for one of your agents who isn't a contact by that address, their own contact on
+ *      your own company's client record (userContact(), functions/user_contact.php), unless its subject says it is a
+ *      forward - or the client whose domain it is;
  *   -  an out-of-office that answers no ticket - set aside, when it is ITFlow's to take; else left in the inbox;
  *   3. a subject almost the same as an open ticket of the client's from the last week - a reply on it from its contact or
  *      a CC; from anyone else, and from a forward or a system a rule routed, a ticket of its own, linked as related;
@@ -155,9 +157,17 @@ function ticketMailDecide(array $in) {
     }
     $out['route'] = $route;
 
-    // The sender: a contact - at the client whose domain it is, when they are one at more than one - or the client whose domain it is
+    // The sender: a contact - at the client whose domain it is, when they are one at more than one - or the client whose domain it is.
+    // One of your agents who isn't a contact by this address is their own contact on your own company's record, whatever address
+    // they wrote from (functions/user_contact.php) - not in a forward, which is from whoever it forwards, nor in one whose subject
+    // says it is (Fwd:, FW:, TICKET_MAIL_FORWARD_ONLY) that wasn't read as the client's: it isn't the agent's own email
     $picked = ticketMailSenderContact($from, $domain);
     $contact = $picked['contact'];
+    $agent_forwarded = !$contact && $out['agent'] && !$forward && preg_match(TICKET_MAIL_FORWARD_ONLY, $subject);
+    $agent_contact = !$contact && $out['agent'] && !$forward && !$agent_forwarded ? userContact($out['agent']['user_id']) : null;
+    if ($agent_contact) {
+        $contact = $agent_contact + ['contact_email_alt' => '', 'client_name' => getFieldById('clients', $agent_contact['contact_client_id'], 'client_name')];
+    }
     $domain_row = null;
     if (!$contact && $domain !== '') {
         $domain_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT domain_client_id, domain_name, client_name FROM domains LEFT JOIN clients ON client_id = domain_client_id
@@ -241,12 +251,16 @@ function ticketMailDecide(array $in) {
     // 4. A contact - a website form sent as one (an address made a contact before) is that contact's client's, from its visitor
     if ($contact) {
         $others = $picked['others'] ? ' - and at ' . implode(', ', $picked['others']) . ' too, so it goes to ' . ($contact['client_name'] ?? 'no client') . ', ' . $picked['why'] : '';
-        $step('A contact\'s address?', 'Yes - ' . $contact['contact_name'] . ($contact['client_name'] !== null ? ', ' . $contact['client_name'] : '')
-            . (strtolower(trim((string) $contact['contact_email'])) !== $from ? ' - their alternate email' : '') . $others);
+        $step('A contact\'s address?', $agent_contact
+            ? 'No - but ' . $out['agent']['user_name'] . ' is one of your agents, so it is from their contact, ' . $contact['contact_name'] . ', ' . $contact['client_name']
+            : 'Yes - ' . $contact['contact_name'] . ($contact['client_name'] !== null ? ', ' . $contact['client_name'] : '')
+                . (strtolower(trim((string) $contact['contact_email'])) !== $from ? ' - their alternate email' : '') . $others);
         return ['action' => 'ticket', 'client_id' => intval($contact['contact_client_id']), 'client_name' => $contact['client_name'] ?? null,
             'contact' => $visitor ? null : $contact, 'picked' => $visitor ? [] : $picked] + $out;
     }
-    $step('A contact\'s address?', 'No');
+    $step('A contact\'s address?', $agent_forwarded && userContact($out['agent']['user_id'])
+        ? 'No - ' . $out['agent']['user_name'] . ' is one of your agents, but its subject says it is a forward, so it isn\'t from their contact'
+        : 'No');
 
     // 5. A client's domain - not a forged one: anyone could make themselves a client's contact by saying they are from its domain
     if ($domain_row && $forged === '' && mb_strlen($from) <= 200) {

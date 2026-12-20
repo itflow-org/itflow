@@ -1481,7 +1481,8 @@ function rmmAlertTicketOpen(array $provider, array $device, array $alert): int
     }
     $subject = mb_strimwidth($alert['message'] !== '' ? $alert['message'] : 'Alert on ' . $device['rmm_device_hostname'], 0, 200, '...');
     $prefix = escapeSql((string) $settings['config_ticket_prefix']);
-    $billable = intval($settings['config_ticket_default_billable']) ? 1 : 0;
+    // Never billable on your own company's record - our own work (functions/ticket_internal.php)
+    $billable = intval($settings['config_ticket_default_billable']) && !clientIsOwn($client_id) ? 1 : 0;
     $category = function_exists('ticketCategoryId') ? ticketCategoryId($provider['rmm_provider_alert_category_id'] ?? 0) : 0;
     $priority = escapeSql(rmmAlertPriority((string) $alert['severity']));
     $details = mysqli_real_escape_string($mysqli, rmmAlertDetailsHtml($provider, $device, $alert));

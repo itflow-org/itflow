@@ -17,6 +17,7 @@ if (isset($_POST['add_invoice'])) {
     $client_id = intval($_POST['client_id']);
 
     enforceClientAccess();
+    enforceClientBilled($client_id); // not your own company's - it isn't billed (functions/auth.php)
 
     $invoice_amount = 0 - $invoice_discount;     // Calc amount if discount is applied, otherwise wrongly shows 0
 
@@ -121,6 +122,7 @@ if (isset($_POST['add_invoice_copy'])) {
     $old_invoice_number = intval($row['invoice_number']);
 
     enforceClientAccess();
+    enforceClientBilled($client_id); // not your own company's - it isn't billed (functions/auth.php)
 
     // Its products that track stock come off the shelf again - there has to be enough.
     // A card fee it was paid with isn't copied - that was for the payment
@@ -876,7 +878,7 @@ if (isset($_POST['bulk_edit_invoice_category'])) {
 
         logAudit("Invoice", "Bulk Edit", "$session_name assigned $count invoices to category $category_name");
 
-        flashAlert("Assigned income category <strong>$category_name</strong> to <strong>$count</strong> invoice" . ($count === 1 ? '' : 's'));
+        flashAlert("Assigned income category <strong>" . escapeHtml(stripslashes($category_name)) . "</strong> to <strong>$count</strong> invoice" . ($count === 1 ? '' : 's'));
         undoOfferChanges($undo, "Income category put back on <strong>{n}</strong> invoice{s}", 'module_sales');
     }
 

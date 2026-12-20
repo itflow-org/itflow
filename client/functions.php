@@ -46,7 +46,12 @@ function verifyContactTicketAccess($requested_ticket_id, $expected_ticket_state)
  * Capabilities are named by area so the rule for one can change without touching callers.
  */
 function contactCan($capability) {
-    global $session_contact_primary, $session_contact_is_billing_contact, $session_contact_is_technical_contact, $portal_view_as;
+    global $session_contact_primary, $session_contact_is_billing_contact, $session_contact_is_technical_contact, $portal_view_as, $session_client_id;
+
+    // Your own company's client record isn't billed (clientIsOwn(), functions/auth.php) - its contacts, your own staff, have no billing
+    if ($capability === 'accounting' && clientIsOwn($session_client_id ?? 0)) {
+        return false;
+    }
 
     // An agent viewing as the contact sees billing only when their own role may (portalViewAsAccess())
     if ($portal_view_as && $capability === 'accounting' && empty($portal_view_as['billing'])) {
@@ -664,6 +669,10 @@ function portalContactInvite($contact_id, $method, $by) {
         WHERE contact_id = $contact_id AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1"));
     if (!$contact) {
         return ['ok' => false, 'error' => "That person isn't here", 'emailed' => false];
+    }
+    // One of the agents, on the company's own client record - they sign in as an agent (functions/user_contact.php)
+    if (contactAgent($contact_id)) {
+        return ['ok' => false, 'error' => $contact['contact_name'] . ' signs in as an agent, not to the portal', 'emailed' => false];
     }
     $methods = portalSignInMethods($contact['contact_email']);
     if (!isset($methods[$method])) {

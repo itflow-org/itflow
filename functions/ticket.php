@@ -154,10 +154,11 @@ function ticketLink($row, $options = []) {
 /**
  * A record a ticket of this client may link to - its id when it is the
  * client's own, else 0. $kind is contact, asset, location or vendor; a
- * ticket with no client may only link to our own vendors. Its project is
- * ticketProjectId()'s.
+ * ticket with no client, or on your own company's client record, may only
+ * link to our own vendors. $keep is the one the ticket has already, which
+ * stays. Its project is ticketProjectId()'s.
  */
-function ticketClientOwnedId($kind, $id, $client_id) {
+function ticketClientOwnedId($kind, $id, $client_id, $keep = 0) {
     $id = intval($id);
     $client_id = intval($client_id);
     if (!$id) {
@@ -166,7 +167,7 @@ function ticketClientOwnedId($kind, $id, $client_id) {
     if (!$client_id && $kind !== 'vendor') {
         return 0;
     }
-    return assetClientOwnedId($kind, $id, $client_id);
+    return assetClientOwnedId($kind, $id, $client_id, $keep);
 }
 
 /**
@@ -2645,8 +2646,8 @@ function recurringTicketRaise($recurring_ticket_id, $by = 'Cron') {
     $details = mysqli_real_escape_string($mysqli, (string) $row['recurring_ticket_details']);
     $priority = escapeSql(ticketPriority($row['recurring_ticket_priority']));
     $frequency = strtolower((string) $row['recurring_ticket_frequency']);
-    // An internal one's are internal - our own work, never billable (functions/ticket_internal.php)
-    $billable = $client_id ? intval($row['recurring_ticket_billable']) : 0;
+    // An internal one's are internal, and your own company's record's our own work - never billable (functions/ticket_internal.php)
+    $billable = $client_id && !clientIsOwn($client_id) ? intval($row['recurring_ticket_billable']) : 0;
     $created_by = intval($row['recurring_ticket_created_by']);
     $assigned_to = ticketAgentId($row['recurring_ticket_assigned_to']);
     // What it links to has to still be the client's

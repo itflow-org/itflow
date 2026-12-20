@@ -3,13 +3,16 @@
 /*
  * Your account > Profile - your picture, name, email and the signature that
  * goes on your ticket replies. Your email signs you in, so changing it takes
- * your current password, and the old address gets a notice.
+ * your current password, and the old address gets a notice. Your contact on
+ * your own company's client record - its title, phones and devices - under
+ * them, which an admin picks here for themselves (functions/user_contact.php).
  */
 
 require_once "includes/inc_all_user.php";
 
 $me = userRow($session_user_id);
 $has_avatar = trim((string) $me['user_avatar']) !== '';
+$my_contact = userContact($session_user_id);
 
 ?>
 
@@ -72,10 +75,18 @@ $has_avatar = trim((string) $me['user_avatar']) !== '';
                                 <a class="small" href="user_security.php">Password and MFA</a>
                             </div>
                         </div>
+                        <?= $session_is_admin ? userContactField($me) : '' ?>
+                        <?php if ($my_contact) { ?>
+                            <div class="col-12" data-profile-contact>
+                                <label class="form-label">From your contact</label>
+                                <?= userContactHtml($my_contact, lookupUserPermission('module_client') >= 1 && hasClientAccess($my_contact['contact_client_id'])) ?>
+                                <div class="form-text">Your title, phones and devices are kept on your contact, on your own company's client record.</div>
+                            </div>
+                        <?php } ?>
                         <div class="col-12">
                             <label class="form-label">Signature</label>
                             <textarea class="form-control tinymceTicket" name="signature" rows="4" placeholder="Added to the end of your ticket replies"><?= escapeHtml($me['user_config_signature'] ?? '') ?></textarea>
-                            <div class="form-text">Added to the end of your ticket replies and the emails they send.</div>
+                            <div class="form-text">Added to the end of your ticket replies and the emails they send. <code>{title}</code>, <code>{department}</code>, <code>{phone}</code> and <code>{mobile}</code> in it are filled in from your contact on your own company's client record<?= $my_contact ? '' : ' - you have none, so they would be empty' ?>.</div>
                         </div>
                     </div>
                 </div>

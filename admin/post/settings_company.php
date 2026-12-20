@@ -15,6 +15,24 @@
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 
+// Your own company's client record, made from Company details when none is picked (ownClientCreate(), functions/client.php)
+if (isset($_GET['create_own_client'])) {
+
+    validateCSRFToken();
+
+    $had = ownClientId() && getFieldById('clients', ownClientId(), 'client_id');
+    $client_id = ownClientCreate();
+    $client_name = (string) getFieldById('clients', $client_id, 'client_name');
+    if ($had) {
+        flashAlert('<strong>' . escapeHtml($client_name) . '</strong> is your own client record already', 'error');
+        redirect('settings_company.php');
+    }
+
+    logAudit("Client", "Create", "$session_name made " . escapeSql($client_name) . ", your own company's client record, from Company details", $client_id, $client_id);
+    flashAlert('<strong>' . escapeHtml($client_name) . '</strong> is your own client record now - it is in Clients, and the logo at the top of the sidebar opens it');
+    redirect('settings_company.php');
+}
+
 if (isset($_POST['edit_company'])) {
 
     validateCSRFToken();
@@ -90,6 +108,10 @@ if (isset($_POST['edit_company'])) {
     $internal_client_id = intval($_POST['config_internal_client_id'] ?? 0);
     if ($internal_client_id !== 0 && !mysqli_num_rows(mysqli_query($mysqli, "SELECT client_id FROM clients WHERE client_id = $internal_client_id LIMIT 1"))) {
         $errors['config_internal_client_id'] = 'That client isn\'t there any more - pick another.';
+    } elseif ($internal_client_id !== 0 && $internal_client_id !== intval($before_settings['config_internal_client_id'])
+        && !mysqli_num_rows(mysqli_query($mysqli, "SELECT client_id FROM clients WHERE client_id = $internal_client_id AND client_archived_at IS NULL AND client_lead = 0 LIMIT 1"))) {
+        // As the picker offers - one newly picked is a client, not a lead or an archived one
+        $errors['config_internal_client_id'] = 'Pick a client - not a lead or an archived one.';
     }
 
     // The white-label key (Branding) - a managed instance's is its manager's (functions/managed.php)
@@ -142,7 +164,21 @@ if (isset($_POST['edit_company'])) {
 
     $changed = settingsWrite('companies', $before, $after)
         + settingsWrite('settings', $before_settings, ['config_internal_client_id' => $internal_client_id, 'config_theme' => $theme, 'config_timezone' => $timezone] + $whitelabel_after + $label_after);
-    settingsSaid('company', settingsChangeLines($before + $before_settings, $changed));
+    $lines = settingsChangeLines($before + $before_settings, $changed);
+    // A record newly picked as yours - its tickets are our own work: those not yet invoiced, and its recurring tickets, stop being billable (functions/ticket_internal.php),
+    // and its vendors become ours (functions/vendor.php)
+    if ($internal_client_id && array_key_exists('config_internal_client_id', $changed)) {
+        $unbilled = ticketOwnWorkUnbill($internal_client_id);
+        if ($unbilled) {
+            $lines[] = "$unbilled " . ($unbilled === 1 ? 'ticket' : 'tickets') . ' on it not billable any more';
+        }
+        // Its vendors are ours now - one list (functions/vendor.php)
+        $moved = vendorsMoveToOurs($internal_client_id, $twice);
+        if ($moved) {
+            $lines[] = "$moved " . ($moved === 1 ? 'vendor' : 'vendors') . ' on it your own now' . ($twice ? ' - ' . vendorsTwiceText($twice, true) : '');
+        }
+    }
+    settingsSaid('company', $lines);
 
     redirect();
 

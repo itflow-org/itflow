@@ -59,6 +59,10 @@ if (isset($_POST['add_contract']) || isset($_POST['edit_contract'])) {
     }
     $client_id = $fields['client_id'];
     enforceClientAccess();
+    // A new one, not for your own company's client record - it isn't billed (functions/auth.php)
+    if (!$row) {
+        enforceClientBilled($client_id);
+    }
 
     if ($row) {
         $contract_id = intval($row['contract_id']);

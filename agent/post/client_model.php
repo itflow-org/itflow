@@ -7,7 +7,8 @@ $website = preg_replace("(^https?://)", "", escapeSql($_POST['website']));
 $tax_id_number = escapeSql($_POST['tax_id_number'] ?? '');
 $abbreviation = escapeSql($_POST['abbreviation'] ?? '');
 if (empty($abbreviation)) {
-    $abbreviation = shortenClientName($name);
+    // From the name as typed - $name is escaped, and its backslash split a word at an apostrophe
+    $abbreviation = shortenClientName(is_string($_POST['name'] ?? null) ? $_POST['name'] : '');
 }
 $notes = escapeSql($_POST['notes'] ?? '');
 $lead = intval($_POST['lead'] ?? 0);

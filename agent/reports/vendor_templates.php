@@ -99,7 +99,7 @@ unset($template);
 
 // Our own vendor from each, when every client is counted
 if (!$client_id) {
-    $sql = mysqli_query($mysqli, "SELECT DISTINCT vendor_template_id FROM vendors WHERE vendor_template_id > 0 AND vendor_client_id = 0 AND vendor_archived_at IS NULL");
+    $sql = mysqli_query($mysqli, "SELECT DISTINCT vendor_template_id FROM vendors WHERE vendor_template_id > 0 AND " . vendorOursSql() . " AND vendor_archived_at IS NULL");
     while ($row = mysqli_fetch_row($sql)) {
         if (isset($templates[intval($row[0])])) {
             $templates[intval($row[0])]['ours'] = true;
@@ -155,7 +155,7 @@ if ($sees_spend) {
     }
     unset($template);
     $sql = mysqli_query($mysqli, "SELECT vendors.vendor_template_id, SUM(expense_amount) FROM expenses JOIN vendors ON vendors.vendor_id = expense_vendor_id
-        WHERE vendors.vendor_template_id > 0 AND vendors.vendor_client_id = 0 AND " . reportRangeSql('expense_date', $period) . " GROUP BY vendors.vendor_template_id");
+        WHERE vendors.vendor_template_id > 0 AND " . vendorOursSql('vendors.vendor_client_id') . " AND " . reportRangeSql('expense_date', $period) . " GROUP BY vendors.vendor_template_id");
     while ($row = mysqli_fetch_row($sql)) {
         if (isset($templates[intval($row[0])])) {
             $templates[intval($row[0])]['spend'] = round(floatval($row[1]), 2);

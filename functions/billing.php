@@ -1182,12 +1182,13 @@ function billingTimeRate() {
 
 /**
  * The SQL that makes a ticket unbilled: billable, resolved or closed, not
- * archived, on no invoice, and not all covered by a contract's prepaid hours
+ * archived, on no invoice, a client's but not your own company's
+ * (clientNotOwnSql()), and not all covered by a contract's prepaid hours
  * (functions/contract_hours.php). $include_open takes open ones too - the
  * ticket's own Invoice window can bill a ticket before it is done.
  */
 function billingUnbilledSql($include_open = false) {
-    return "ticket_billable = 1 AND ticket_invoice_id = 0 AND ticket_archived_at IS NULL AND ticket_client_id > 0"
+    return "ticket_billable = 1 AND ticket_invoice_id = 0 AND ticket_archived_at IS NULL AND ticket_client_id > 0" . clientNotOwnSql('ticket_client_id')
         . ($include_open ? '' : " AND ticket_status IN (" . TICKET_STATUS_RESOLVED . ", " . TICKET_STATUS_CLOSED . ")")
         . (contractHoursReady() ? " AND NOT EXISTS (SELECT 1 FROM contract_block_uses WHERE contract_block_use_ticket_id = ticket_id AND contract_block_use_full = 1)" : '');
 }

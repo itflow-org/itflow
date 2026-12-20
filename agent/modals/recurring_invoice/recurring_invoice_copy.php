@@ -27,7 +27,7 @@ $start = $doc['recurring_invoice_next_date'] >= date('Y-m-d') ? $doc['recurring_
 // The clients it can go to - not leads, not this one
 $clients = [];
 $sql = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE client_archived_at IS NULL AND client_id != $client_id"
-    . clientNotLeadSql() . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");
+    . clientNotLeadSql() . clientNotOwnSql() . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");
 while ($row = mysqli_fetch_assoc($sql)) {
     $clients[] = $row;
 }

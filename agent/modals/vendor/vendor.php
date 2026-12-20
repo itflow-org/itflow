@@ -43,26 +43,31 @@ $can_support_edit = lookupUserPermission('module_support') >= 2;
 $can_credentials = lookupUserPermission('module_credential') >= 1;
 $can_financial = lookupUserPermission('module_financial') >= 1;
 
+// Whose cases, licenses, assets and credentials with them show - the client's, or for one of ours your own company's
+// client record's too, which has no vendors of its own (functions/vendor.php), to an agent who can open it
+$own_client_id = ownClientId();
+$records_client_id = $client_id ?: ($own_client_id && lookupUserPermission('module_client') >= 1 && hasClientAccess($own_client_id) ? $own_client_id : 0);
+
 $cases = $licenses = $assets = $logins = [];
 if ($can_support) {
-    $cases = ticketRows("tickets.ticket_client_id = $client_id AND tickets.ticket_vendor_id = $vendor_id AND " . TICKET_OPEN_SQL);
+    $cases = ticketRows("tickets.ticket_client_id " . (!$client_id && $records_client_id ? "IN (0, $records_client_id)" : "= $client_id") . " AND tickets.ticket_vendor_id = $vendor_id AND " . TICKET_OPEN_SQL);
     $sql = mysqli_query($mysqli, "SELECT software_id AS id, software_name AS name, software_type, software_version, software_license_type,
             software_seats, software_expire, " . softwareSeatsUsedSql('software.software_id') . " AS seats_used
         FROM software
-        WHERE software_client_id = $client_id AND software_vendor_id = $vendor_id AND software_archived_at IS NULL
+        WHERE software_client_id = $records_client_id AND software_vendor_id = $vendor_id AND software_archived_at IS NULL
         ORDER BY software_expire IS NULL, software_expire ASC, software_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $licenses[] = $row;
     }
     $sql = mysqli_query($mysqli, "SELECT asset_id AS id, asset_name AS name, asset_type, asset_make, asset_model, asset_warranty_expire
         FROM assets
-        WHERE asset_client_id = $client_id AND asset_vendor_id = $vendor_id AND asset_archived_at IS NULL
+        WHERE asset_client_id = $records_client_id AND asset_vendor_id = $vendor_id AND asset_archived_at IS NULL
         ORDER BY asset_type ASC, asset_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $assets[] = $row;
     }
 }
-if ($can_credentials && $client_id) {
+if ($can_credentials && $records_client_id) {
     $logins = linkedRecords('vendor', $vendor_id, 'credential');
 }
 $spend = !$client_id && $can_financial && moduleOn('accounting') ? vendorSpend($vendor_id) : null;
@@ -231,7 +236,7 @@ ob_start();
                     <div class="tab-pane fade <?= $first_tab === $pane ? 'show active' : '' ?>" id="<?= $quick_id ?>-<?= $pane ?>" role="tabpanel">
                         <ul class="list-unstyled mb-0 itflow-links">
                             <?php foreach ($rows as $row) { ?>
-                                <li class="itflow-link-row"><?= linkRowHtml($to, $row, $client_id) ?></li>
+                                <li class="itflow-link-row"><?= linkRowHtml($to, $row, $records_client_id) ?></li>
                             <?php } ?>
                         </ul>
                     </div>
@@ -243,7 +248,7 @@ ob_start();
                             <?php foreach ($assets as $asset) {
                                 $warranty = $asset['asset_warranty_expire'] ? strtotime($asset['asset_warranty_expire']) : 0; ?>
                                 <li class="itflow-link-row">
-                                    <?= linkRowHtml('asset', $asset, $client_id) ?>
+                                    <?= linkRowHtml('asset', $asset, $records_client_id) ?>
                                     <?php if ($warranty) { ?>
                                         <span class="small text-nowrap <?= $warranty < time() ? 'text-danger' : 'text-body-secondary' ?>" title="Warranty"><?= $warranty < time() ? 'Out of warranty' : 'Warranty to ' . formatDate($asset['asset_warranty_expire']) ?></span>
                                     <?php } ?>

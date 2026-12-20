@@ -52,6 +52,8 @@ $contact_mobile_link = contactPhoneLink($contact_row['contact_mobile'], $contact
 $contact_phone_copy = escapeHtml(formatPhoneNumber($contact_row['contact_phone'], $contact_row['contact_phone_country_code']));
 $contact_mobile_copy = escapeHtml(formatPhoneNumber($contact_row['contact_mobile'], $contact_row['contact_mobile_country_code']));
 $contact_portal = contactPortalAccess($contact_row['contact_user_id'], $contact_row['user_auth_method']);
+// One of your agents, on your own company's record (functions/user_contact.php)
+$contact_agent = contactAgent($contact_id);
 $contact_tags_display = tagPills('contact', $contact_id, tagsForRecord('contact', $contact_id), "contacts.php?client_id=$client_id&");
 
 // Assets assigned to them
@@ -146,7 +148,9 @@ ob_start();
 <!-- Who they are - the contact page's header, in the modal's dark bar -->
 <div class="modal-header bg-dark" data-bs-theme="dark">
     <div class="d-flex align-items-center gap-3 min-w-0">
-        <?= contactAvatar($client_id, $contact_id, $contact_row['contact_name'], $contact_row['contact_photo']) ?>
+        <?= !$contact_row['contact_photo'] && $contact_agent && trim((string) $contact_agent['user_avatar']) !== ''
+            ? userAvatar($contact_agent['user_id'], $contact_row['contact_name'], $contact_agent['user_avatar'])
+            : contactAvatar($client_id, $contact_id, $contact_row['contact_name'], $contact_row['contact_photo']) ?>
         <div class="min-w-0">
             <h5 class="modal-title d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
                 <span class="fw-semibold text-break"><?= $contact_name ?></span>
@@ -223,6 +227,12 @@ ob_start();
                 <div class="itflow-glance-item" title="PIN - ask for it to verify who's calling">
                     <i class="fas fa-fw fa-key"></i>
                     <span>PIN <span class="font-monospace"><?= $contact_pin ?></span></span>
+                </div>
+            <?php } ?>
+            <?php if ($contact_agent) { ?>
+                <div class="itflow-glance-item" title="They sign in as an agent" data-contact-agent>
+                    <i class="fas fa-fw fa-headset"></i>
+                    <span>Agent <span class="text-body-secondary">&middot; <?= escapeHtml($contact_agent['user_name']) ?></span></span>
                 </div>
             <?php } ?>
             <?php if ($contact_portal) { ?>

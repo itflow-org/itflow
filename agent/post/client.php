@@ -113,6 +113,11 @@ if (isset($_POST['edit_client'])) {
 
     enforceClientAccess();
 
+    // Your own company's client record is no lead (clientIsOwn(), functions/auth.php) - its form doesn't offer it
+    if (clientIsOwn($client_id)) {
+        $lead = 0;
+    }
+
     // Its tax as it was, for what the form leaves out
     $tax_set_sql = '';
     if ($tax_input !== null) {
@@ -192,6 +197,11 @@ if (isset($_POST['offboard_client'])) {
     $client = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name, client_archived_at FROM clients WHERE client_id = $client_id"));
     if (!$client) {
         flashAlert('That client no longer exists', 'error');
+        redirect();
+    }
+    // Not your own company's (clientIsOwn(), functions/auth.php) - it is where your company's own work and staff are
+    if (clientIsOwn($client_id)) {
+        flashAlert('<strong>' . escapeHtml($client['client_name']) . '</strong> is your own company\'s client record - pick another in Admin > Settings > Company details first, then archive it', 'error');
         redirect();
     }
     $client_name = escapeSql($client['client_name']);
@@ -289,9 +299,14 @@ if (isset($_POST['merge_client'])) {
     enforceClientAccess($into_id);
 
     $from = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name FROM clients WHERE client_id = $from_id"));
-    $into = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name FROM clients WHERE client_id = $into_id"));
+    $into = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name, client_lead FROM clients WHERE client_id = $into_id"));
     if (!$from || !$into || $from_id === $into_id) {
         flashAlert('Pick another client to merge into', 'error');
+        redirect();
+    }
+    // Your own company's client record isn't merged into a lead - the one kept becomes your own (clientMerge()), and a lead isn't a client yet
+    if (clientIsOwn($from_id) && intval($into['client_lead'])) {
+        flashAlert('<strong>' . escapeHtml($into['client_name']) . '</strong> is a lead - your own company\'s client record is merged into a client', 'error');
         redirect();
     }
 
@@ -342,6 +357,12 @@ if (isset($_GET['delete_client'])) {
 
     // Get Client Name
     $client_name = escapeSql(getFieldById('clients', $client_id, 'client_name'));
+
+    // Not your own company's (clientIsOwn(), functions/auth.php) - your agents' contacts, your offices and your own work are on it
+    if (clientIsOwn($client_id)) {
+        flashAlert('<strong>' . escapeHtml(stripslashes($client_name)) . '</strong> is your own company\'s client record - pick another in Admin > Settings > Company details first, then delete it', 'error');
+        redirect();
+    }
 
     // Their payments and other income go with them - not once any has cleared on a reconciled statement
     $lock = reconcileClientLock($client_id);
@@ -562,7 +583,7 @@ if (isset($_POST['bulk_add_client_ticket'])) {
         $url_key = randomString(32);
 
         mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$ticket_prefix', ticket_number = $ticket_number, ticket_source = 'Agent', ticket_category = $category_id,
-            ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_billable = $billable, ticket_status = $ticket_status,
+            ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_billable = " . (clientIsOwn($client_id) ? 0 : $billable) . ", ticket_status = $ticket_status,
             ticket_created_by = $session_user_id, ticket_assigned_to = $assigned_to, ticket_contact_id = $contact_id, ticket_url_key = '$url_key',
             ticket_client_id = $client_id, ticket_invoice_id = 0, ticket_project_id = $ticket_project_id");
         $ticket_id = mysqli_insert_id($mysqli);
@@ -767,9 +788,13 @@ if (isset($_POST['bulk_archive_clients'])) {
     $undo = undoArchiveBefore('client', $_POST['client_ids'] ?? []); // for Undo on the message
     if (isset($_POST['client_ids'])) {
 
-        // Check every selected client before changing any of them
+        // Check every selected client before changing any of them - and none is your own company's (clientIsOwn())
         foreach ($_POST['client_ids'] as $client_id) {
             enforceClientAccess(intval($client_id));
+            if (clientIsOwn($client_id)) {
+                flashAlert('<strong>' . escapeHtml((string) getFieldById('clients', intval($client_id), 'client_name')) . '</strong> is your own company\'s client record - pick another in Admin > Settings > Company details first, then archive it - nothing was archived', 'error');
+                redirect();
+            }
         }
 
         $count = 0;

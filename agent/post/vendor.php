@@ -35,14 +35,17 @@ function vendorRedirectAfterDelete($client_id) {
     redirect();
 }
 
-/** Insert a vendor from a form's fields for this client, with the account manager it gives as its main contact - the new id, or 0 without a name. */
+/**
+ * Insert a vendor from a form's fields for this client - one of ours for your own company (vendorClientId()) - with the
+ * account manager it gives as its main contact. The new id, or 0 without a name.
+ */
 function vendorCreate($fields, $client_id) {
     global $mysqli;
     $set = vendorFormSet($fields);
     if ($set === null) {
         return 0;
     }
-    mysqli_query($mysqli, "INSERT INTO vendors SET $set, vendor_client_id = " . intval($client_id));
+    mysqli_query($mysqli, "INSERT INTO vendors SET $set, vendor_client_id = " . vendorClientId($client_id));
     $vendor_id = intval(mysqli_insert_id($mysqli));
     vendorAccountManagerSave($vendor_id, $fields);
     return $vendor_id;
@@ -136,7 +139,8 @@ if (isset($_POST['add_vendor_template_to_clients'])) {
 
     $added = $already = 0;
     foreach (array_unique(array_filter(array_map('intval', (array) ($_POST['client_ids'] ?? [])))) as $target_client_id) {
-        if (!hasClientAccess($target_client_id) || !getFieldById('clients', $target_client_id, 'client_name')) {
+        // Your own company's vendors are ours - not a client's to roll a template out to
+        if (clientIsOwn($target_client_id) || !hasClientAccess($target_client_id) || !getFieldById('clients', $target_client_id, 'client_name')) {
             continue;
         }
         if (mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM vendors WHERE vendor_client_id = $target_client_id AND vendor_template_id = $template_id AND vendor_archived_at IS NULL LIMIT 1"))) {
@@ -531,11 +535,16 @@ if (isExportRequest('export_vendors')) {
     $archive_query = $archived ? "vendor_archived_at IS NOT NULL" : "vendor_archived_at IS NULL";
 
     if (!empty($_POST['client_id'])) {
-        // One client's vendors
+        // One client's vendors - ours, on your own company's record
         $client_id = intval($_POST['client_id']);
-        enforceUserPermission('module_client');
-        enforceClientAccess();
-        $client_query = "AND vendor_client_id = $client_id";
+        if (clientIsOwn($client_id)) {
+            vendorEnforce(0, 1);
+            $client_query = "AND " . vendorOursSql();
+        } else {
+            enforceUserPermission('module_client');
+            enforceClientAccess();
+            $client_query = "AND vendor_client_id = $client_id";
+        }
         $client_name = getFieldById('clients', $client_id, 'client_name');
         $file_name_prepend = "$client_name-";
         $filter_summary['Client'] = $client_name;
@@ -543,7 +552,7 @@ if (isExportRequest('export_vendors')) {
         // Every client's vendors this agent may see
         enforceUserPermission('module_client');
         $client_id = 0; // for Logging
-        $client_query = "AND vendor_client_id > 0";
+        $client_query = "AND " . vendorClientsSql();
         $file_name_prepend = "$session_company_name-Client-";
         $filter_summary['Vendors'] = 'Client vendors';
         if (!empty($_POST['client'])) {
@@ -556,7 +565,7 @@ if (isExportRequest('export_vendors')) {
         // Ours, same as the vendors page
         vendorEnforce(0, 1);
         $client_id = 0; // for Logging
-        $client_query = "AND vendor_client_id = 0";
+        $client_query = "AND " . vendorOursSql();
         $file_name_prepend = "$session_company_name-";
     }
 

@@ -13,13 +13,12 @@
  * the timezone ITFlow keeps time in, with money and the time now as they will
  * look; and the client record that stands for it. Saved by edit_company - a
  * logo taken off with it, from its Picture window (admin/post/settings_company.php).
- * Its Offices section lists the
- * other places you work from (functions/offices.php), each changed in its own
- * window. Theme and Localization were pages of their own until 26.12. Branding
+ * The client record's locations are your other offices (functions/offices.php) -
+ * an Offices tab of their own until 26.12.14. Theme and Localization were pages of their own until 26.12. Branding
  * has the white-label key (validateWhitelabelKey()), on Modules until 26.12.7, and what goes on asset
  * labels beside the asset (functions/asset_label.php).
  *
- * Its sections are on tabs - Company (name, address, contact), Offices, Branding
+ * Its sections are on tabs - Company (name, address, contact), Branding
  * and Localization - all one form with one Save. The tab open is ?tab=, kept in
  * the address as they're clicked so a save comes back to it (js/settings.js),
  * and a field missing on a tab that isn't open opens it (js/app.js).
@@ -51,10 +50,36 @@ foreach ($localization['countries'] as $country_name) {
     $countries[$country_name] = [$country_name, ' data-iso2="' . escapeHtml($localization['country_iso2'][$country_name] ?? '') . '"'];
 }
 
+// With none picked, a note under it - pick one, or Create One named after the company (ownClientCreate(),
+// functions/client.php), and a client of the company's name already there, which may be it
+$own_client_missing = !intval($config_internal_client_id) || !getFieldById('clients', intval($config_internal_client_id), 'client_id');
+$own_client_named = $own_client_missing ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_id, client_name FROM clients WHERE client_archived_at IS NULL AND client_lead = 0
+    AND client_name = '" . escapeSql((string) $company['company_name']) . "' ORDER BY client_id LIMIT 1")) : null;
+// One picked but archived - archiving it is refused now, but it may have been archived before - with Restore
+$own_client_archived = !$own_client_missing && getFieldById('clients', intval($config_internal_client_id), 'client_archived_at');
+
+// Picking a record as your own changes what picking another won't change back - its tickets not invoiced yet and its
+// recurring tickets stop being billable, and its vendors become ours (admin/post/settings_company.php) - while its
+// recurring invoices and contracts go on (ownClientPickCounts(), functions/client.php). Each record that has any says so,
+// for Save to ask first (js/settings.js)
+$own_pick = ownClientPickCounts();
+$own_pick_text = function ($name, array $counts) {
+    $words = ownClientPickWords($counts);
+    $text = $words['does'] !== '' ? "Picking $name {$words['does']}. Picking another record later won't undo this." : '';
+    if ($words['running'] !== '') {
+        $text .= $text !== '' ? ' ' . ucfirst($words['running']) : "Picking $name: {$words['running']}";
+    }
+    return $text;
+};
+
 $internal_clients = [0 => 'None'];
-$sql_internal_clients = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE client_archived_at IS NULL OR client_id = " . intval($config_internal_client_id) . " ORDER BY client_name ASC");
+// Clients - not a lead, who isn't one yet - and the one picked, whatever it is now
+$sql_internal_clients = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE (client_archived_at IS NULL AND client_lead = 0) OR client_id = " . intval($config_internal_client_id) . " ORDER BY client_name ASC");
 while ($row = mysqli_fetch_assoc($sql_internal_clients)) {
-    $internal_clients[intval($row['client_id'])] = [$row['client_name'], selectOptionClient($row['client_id'], $row['client_name'], $row['client_abbreviation'] ?? '')];
+    $pick_id = intval($row['client_id']);
+    $said = $pick_id !== intval($config_internal_client_id) && isset($own_pick[$pick_id]) ? $own_pick_text(html_entity_decode((string) $row['client_name'], ENT_QUOTES, 'UTF-8'), $own_pick[$pick_id]) : '';
+    $internal_clients[$pick_id] = [$row['client_name'], selectOptionClient($row['client_id'], $row['client_name'], $row['client_abbreviation'] ?? '')
+        . ($said !== '' ? ' data-settings-confirm-text="' . escapeHtml($said) . '"' : '')];
 }
 
 // The white-label key as it stands - good, in its week's grace after it ran out, or not a key
@@ -76,7 +101,6 @@ $label_email = assetLabelSupportEmail();
 // Its tabs - the one asked for, else the first
 $company_tabs = [
     'company' => ['Company', 'fa-building'],
-    'offices' => ['Offices', 'fa-map-marked-alt'],
     'branding' => ['Branding', 'fa-palette'],
     'localization' => ['Localization', 'fa-language'],
 ];
@@ -116,7 +140,26 @@ echo settingsPageStart('company');
                         <?= settingsInput('company_tax_id', $company['company_tax_id'], ['icon' => 'fa-balance-scale', 'maxlength' => 200, 'placeholder' => 'Tax ID',
                             'help' => 'Under your address on invoices, quotes and statements. Empty, there is none.']) ?>
                         <?= settingsSelect('config_internal_client_id', intval($config_internal_client_id), $internal_clients, ['icon' => 'fa-house-user', 'search' => true, 'label' => 'Your own client record',
-                            'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. Your logo at the top of the sidebar then links straight to it.']) ?>
+                            'data' => ['settings-confirm' => 'Make it your own client record?', 'settings-confirm-button' => 'Pick It', 'settings-saved' => intval($config_internal_client_id)],
+                            'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. It isn\'t billed, its vendors are your own, and its tickets are your own work, never billable - picking it makes any not yet invoiced not billable. Your logo at the top of the sidebar then links straight to it, and its locations are your other offices - where agents work from (Users), trips start and orders ship to.']) ?>
+                        <?php if ($own_client_missing) { ?>
+                            <div class="itflow-settings-note mt-2" data-own-client-prompt>
+                                <i class="fas fa-fw fa-house-user me-1 text-body-secondary"></i>None picked yet.
+                                <?php if ($own_client_named) { ?>
+                                    <strong><?= escapeHtml($own_client_named['client_name']) ?></strong>, in your clients, may be it - pick it above and save.
+                                <?php } else { ?>
+                                    If you keep a client record for your own company, pick it above and save.
+                                <?php } ?>
+                                Or make one named after your company:
+                                <a class="btn btn-sm btn-outline-primary ms-1" href="post.php?create_own_client&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-own-client-create><i class="fas fa-plus me-1"></i>Create One</a>
+                            </div>
+                        <?php } elseif ($own_client_archived) { ?>
+                            <div class="itflow-settings-note mt-2" data-own-client-archived>
+                                <i class="fas fa-fw fa-archive me-1 text-warning-emphasis"></i><strong><?= escapeHtml((string) getFieldById('clients', intval($config_internal_client_id), 'client_name')) ?></strong> is archived, but it's still your own client record - your offices, your agents' contacts and your own work are on it.
+                                Restore it, or pick another above and save.
+                                <a class="btn btn-sm btn-outline-primary ms-1" href="/agent/post.php?restore_client=<?= intval($config_internal_client_id) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-own-client-restore><i class="fas fa-redo me-1"></i>Restore</a>
+                            </div>
+                        <?php } ?>
                     <?= settingsSectionEnd() ?>
 
                     <?= settingsSectionStart('address', 'Address', 'Where your company is - on invoices, and the country phone numbers start from.') ?>
@@ -144,10 +187,6 @@ echo settingsPageStart('company');
                         <?= settingsInput('company_website', $company['company_website'], ['icon' => 'fa-globe', 'maxlength' => 200, 'placeholder' => 'company.com', 'autocomplete' => 'url',
                             'help' => 'Kept without its https://.']) ?>
                     <?= settingsSectionEnd() ?>
-                </div>
-
-                <?= $company_pane('offices') ?>
-                    <?= officesSection() ?>
                 </div>
 
                 <?= $company_pane('branding') ?>

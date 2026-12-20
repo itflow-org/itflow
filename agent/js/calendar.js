@@ -169,6 +169,9 @@
         if (typeof Swal === 'undefined') {
             return Promise.resolve({isConfirmed: window.confirm(options.title), isDenied: false});
         }
+        // Its title as text - SweetAlert2 reads title as HTML, titleText as text
+        options = Object.assign({}, options, {titleText: options.title});
+        delete options.title;
         return Swal.fire(Object.assign({
             theme: document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light',
             icon: 'question',

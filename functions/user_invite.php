@@ -282,7 +282,7 @@ function userInviteSave(array $in, $avatar = null) {
     $role_id = intval($in['role_id']);
     $force_mfa = !empty($in['force_mfa']) ? 1 : 0;
     $by = intval($session_user_id);
-    $office_sql = officesReady() ? ', invite_office_id = ' . officeIdFrom($in['office_id'] ?? 0) : '';
+    $office_sql = ', invite_office_id = ' . officeIdFrom($in['office_id'] ?? 0);
 
     // The rules for clients that exist
     $rules = ['allow' => [], 'deny' => []];
@@ -490,7 +490,7 @@ function userInviteAccept(array $invite, $token, array $in, &$error = '') {
     $user_id = intval(mysqli_insert_id($mysqli));
     mysqli_query($mysqli, "INSERT INTO user_settings SET user_id = $user_id, user_config_force_mfa = " . (intval($invite['invite_force_mfa']) ? 1 : 0));
     if (intval($invite['invite_office_id'] ?? 0)) {
-        officeSetUser($user_id, $invite['invite_office_id']); // the main office when theirs was removed since
+        officeSetUser($user_id, $invite['invite_office_id']); // the main office when theirs isn't one any more
     }
     if (!intval($invite['role_is_admin'])) {
         $access = userInviteClientAccess($invite);

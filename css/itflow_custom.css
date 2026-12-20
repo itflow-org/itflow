@@ -1724,7 +1724,10 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
 }
 
 /* Contextual table rows hardcode a pale tint plus black text, which is
-   unreadable on a dark table. ITFlow uses danger/warning/primary/secondary. */
+   unreadable on a dark table. ITFlow uses danger/warning/primary/secondary.
+   Their striped, hover and active backgrounds are pale too - on a striped
+   table's every other row (Import Statement's columns) they painted over the
+   tint - so those are the dark table's own, laid over the tint. */
 [data-bs-theme=dark] .table-danger,
 [data-bs-theme=dark] .table-warning,
 [data-bs-theme=dark] .table-primary,
@@ -1734,6 +1737,9 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
     --bs-table-active-color: var(--bs-body-color);
     --bs-table-hover-color: var(--bs-body-color);
     --bs-table-border-color: var(--bs-border-color);
+    --bs-table-striped-bg: rgba(var(--bs-emphasis-color-rgb), .05);
+    --bs-table-hover-bg: rgba(var(--bs-emphasis-color-rgb), .075);
+    --bs-table-active-bg: rgba(var(--bs-emphasis-color-rgb), .1);
 }
 [data-bs-theme=dark] .table-danger {
     --bs-table-bg: rgba(231, 76, 60, .22);

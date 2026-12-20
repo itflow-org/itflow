@@ -191,12 +191,17 @@
     }
 
     // Internal (the client picker's 0, functions/ticket_internal.php) - our own work: no contact, assets,
-    // site or billing to fill in, and a line saying so. Anything else shows them again.
+    // site or billing to fill in, and a line saying so. Your own company's record (data-own-client) is our own
+    // work too, with no billing. Anything else shows them again.
     function showInternal(client_id) {
         const internal = String(client_id) === '0';
+        const own = clientSelectDropdown.dataset.ownClient || '0';
         const scope = clientSelectDropdown.closest('form') || document;
         scope.querySelectorAll('[data-client-only]').forEach(function (el) {
             el.hidden = internal;
+        });
+        scope.querySelectorAll('[data-billable-only]').forEach(function (el) {
+            el.hidden = internal || (own !== '0' && String(client_id) === own);
         });
         scope.querySelectorAll('[data-internal-only]').forEach(function (el) {
             el.hidden = !internal;
@@ -393,9 +398,12 @@
                 });
 
                 // Default to the client's primary contact unless the modal was opened for a
-                // specific one. Contacts arrive primary-first.
+                // specific one - on your own company's record, your own contact when you have
+                // one (data-my-contact, New Ticket). Contacts arrive primary-first.
                 if (contactSelectDropdown && !hasPreselection(contactSelectDropdown)) {
-                    const primaryContact = contacts.find(contact => contact.contact_primary == "1");
+                    const mine = contactSelectDropdown.dataset.myContact || '0';
+                    const myContact = mine !== '0' ? contacts.find(contact => String(contact.contact_id) === mine) : null;
+                    const primaryContact = myContact || contacts.find(contact => contact.contact_primary == "1");
 
                     if (primaryContact) {
                         contactSelectDropdown.value = primaryContact.contact_id;

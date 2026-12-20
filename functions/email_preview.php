@@ -721,7 +721,7 @@ function emailPreview($key) {
         $emails = emailCaptureStop();
         // Something that ended the transaction early would have kept the sample records - say so
         if (intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT @@in_transaction"))[0] ?? 0) !== 1) {
-            logApp('Mail', 'error', 'The email preview ' . escapeSql($key) . ' ended its transaction early, so its sample records may have been kept');
+            logApp('Mail', 'error', "The email preview $key ended its transaction early, so its sample records may have been kept");
         }
         mysqli_rollback($mysqli);
         $config_ticket_client_general_notifications = $notifications;

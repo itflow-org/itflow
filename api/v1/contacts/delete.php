@@ -16,10 +16,15 @@ if (!empty($contact_id)) {
     $contact_name = escapeSql($row['contact_name'] ?? '');
 
     $delete_sql = mysqli_query($mysqli, "DELETE FROM contacts WHERE contact_id = $contact_id AND contact_client_id = $client_id AND contact_archived_at IS NOT NULL LIMIT 1");
+    $deleted = $delete_sql ? mysqli_affected_rows($mysqli) : 0;
+    // An agent's contact - no longer theirs (functions/user_contact.php)
+    if ($deleted) {
+        userContactUnlink([$contact_id]);
+    }
 
     // Check delete & get affected rows
     if ($delete_sql && !empty($contact_name)) {
-        $delete_count = mysqli_affected_rows($mysqli);
+        $delete_count = $deleted;
 
         // Logging
         logAudit("Contact", "Delete", "$contact_name via API ($api_key_name)", $client_id);

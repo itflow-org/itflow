@@ -35,6 +35,11 @@ function clientOnboardingPostClient() {
         flashAlert('An archived client isn\'t onboarded - restore it first', 'error');
         redirect("/agent/client_overview.php?client_id=$client_id");
     }
+    // Nor your own company's client record - it isn't a client taken on (clientIsOwn(), functions/auth.php)
+    if (clientIsOwn($client_id)) {
+        flashAlert('Your own company\'s client record isn\'t onboarded - that is for a client you take on', 'error');
+        redirect("/agent/client_overview.php?client_id=$client_id");
+    }
     clientOnboardingRow($client_id) ?? clientOnboardingStart($client_id);
     return $client;
 }
@@ -78,7 +83,7 @@ if (isset($_POST['client_onboarding_company'])) {
     $type = escapeSql(mb_substr(trim((string) ($_POST['type'] ?? '')), 0, 200));
     $website = escapeSql(preg_replace('#^https?://#i', '', mb_substr(trim((string) ($_POST['website'] ?? '')), 0, 200)));
     $abbreviation = strtoupper(mb_substr(trim((string) ($_POST['abbreviation'] ?? '')), 0, 6));
-    $abbreviation = escapeSql($abbreviation !== '' ? $abbreviation : shortenClientName($name_sql));
+    $abbreviation = escapeSql($abbreviation !== '' ? $abbreviation : shortenClientName($name));
     $notes = escapeSql(trim((string) ($_POST['notes'] ?? '')));
     // A referral typed in that isn't one yet is made one; one that is takes its own spelling
     $referral = escapeSql(categoryEnsure('Referral', $_POST['referral'] ?? ''));

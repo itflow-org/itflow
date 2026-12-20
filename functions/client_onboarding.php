@@ -288,7 +288,8 @@ function clientOnboardingDismiss($client_id) {
  * to do. Null otherwise, and for an agent who can't onboard.
  */
 function clientOnboardingCard($client_id) {
-    if (!clientOnboardingCan()) {
+    // Not your own company's client record - it isn't a client taken on
+    if (!clientOnboardingCan() || clientIsOwn($client_id)) {
         return null;
     }
     $row = clientOnboardingRow($client_id);

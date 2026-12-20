@@ -203,7 +203,7 @@ function clientExportNames($client_id) {
         'location' => "SELECT location_id, location_name FROM locations WHERE location_client_id = $client_id",
         'asset' => "SELECT asset_id, asset_name FROM assets WHERE asset_client_id = $client_id",
         // A client's records can name company-wide vendors (a registrar) as well as the client's own
-        'vendor' => "SELECT vendor_id, vendor_name FROM vendors WHERE vendor_client_id IN (0, $client_id)",
+        'vendor' => "SELECT vendor_id, vendor_name FROM vendors WHERE vendor_client_id = $client_id OR " . vendorOursSql(),
         'network' => "SELECT network_id, network_name FROM networks WHERE network_client_id = $client_id",
         'project' => "SELECT project_id, project_name FROM projects WHERE project_client_id = $client_id OR project_id IN (SELECT ticket_project_id FROM tickets WHERE ticket_client_id = $client_id)",
         'user' => "SELECT user_id, user_name FROM users",
@@ -531,7 +531,8 @@ function clientExportRows($dataset, $client_id, $options) {
             break;
 
         case 'vendors':
-            $list = $fetch("SELECT * FROM vendors WHERE vendor_client_id = $client_id" . $live('vendor_archived_at') . " ORDER BY vendor_name");
+            // Ours on your own company's client record (vendorForClientSql(), functions/vendor.php)
+            $list = $fetch("SELECT * FROM vendors WHERE " . vendorForClientSql($client_id) . $live('vendor_archived_at') . " ORDER BY vendor_name");
             $tags = clientExportTags('vendor_tags', 'vendor_id', array_column($list, 'vendor_id'));
             // The people at each - the main contact first, one a line: name (title), phone, mobile, email
             $people = [];
@@ -2009,7 +2010,7 @@ function clientExportCounts($client_id) {
     $queries = [
         'contacts' => "SELECT COUNT(*) FROM contacts WHERE contact_client_id = $c AND contact_archived_at IS NULL",
         'locations' => "SELECT COUNT(*) FROM locations WHERE location_client_id = $c AND location_archived_at IS NULL",
-        'vendors' => "SELECT COUNT(*) FROM vendors WHERE vendor_client_id = $c AND vendor_archived_at IS NULL",
+        'vendors' => "SELECT COUNT(*) FROM vendors WHERE " . vendorForClientSql($c) . " AND vendor_archived_at IS NULL",
         'networks' => "SELECT COUNT(*) FROM networks WHERE network_client_id = $c AND network_archived_at IS NULL",
         'assets' => "SELECT COUNT(*) FROM assets WHERE asset_client_id = $c AND asset_archived_at IS NULL",
         'racks' => "SELECT COUNT(*) FROM racks WHERE rack_client_id = $c AND rack_archived_at IS NULL",

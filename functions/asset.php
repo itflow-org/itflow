@@ -218,9 +218,11 @@ function assetLinkIcon($url) {
 /**
  * $id if that location / contact / vendor / network / asset belongs to the
  * client, else 0. The handlers run their picks through this so a hand-edited
- * POST can't hang another client's contact or location off an asset.
+ * POST can't hang another client's contact or location off an asset. A vendor
+ * is one the client's records use (vendorForClientSql()); $keep is the one the
+ * record has already, which stays.
  */
-function assetClientOwnedId($kind, $id, $client_id) {
+function assetClientOwnedId($kind, $id, $client_id, $keep = 0) {
     global $mysqli;
 
     $tables = [
@@ -235,8 +237,14 @@ function assetClientOwnedId($kind, $id, $client_id) {
     if (!$id || !isset($tables[$kind])) {
         return 0;
     }
+    // The one the record has already stays, as it is - a vendor moved to another client, say
+    if ($id === intval($keep)) {
+        return $id;
+    }
     [$table, $id_column, $client_column] = $tables[$kind];
-    $sql = mysqli_query($mysqli, "SELECT 1 FROM $table WHERE $id_column = $id AND $client_column = $client_id LIMIT 1");
+    // Your own company's client record uses our vendors - it has none of its own (vendorForClientSql(), functions/vendor.php)
+    $client_sql = $kind === 'vendor' ? vendorForClientSql($client_id) : "$client_column = $client_id";
+    $sql = mysqli_query($mysqli, "SELECT 1 FROM $table WHERE $id_column = $id AND $client_sql LIMIT 1");
     return mysqli_num_rows($sql) ? $id : 0;
 }
 

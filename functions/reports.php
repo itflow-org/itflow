@@ -1818,7 +1818,9 @@ function reportCategoryYearCsv(array $categories, array $grid, $year, $name, $to
 /** SQL on tickets for the filters: archived left out, the clients this user may see, and the client and agent picked. */
 function reportTicketSql($client_id = 0, $agent_id = 0) {
     $agent_id = intval($agent_id);
-    return "tickets.ticket_archived_at IS NULL" . reportClientSql('tickets.ticket_client_id', $client_id)
+    // Your own company's record with the internal tickets, as its Tickets lists them (ticketClientSql(), functions/ticket_internal.php)
+    $client_sql = clientIsOwn($client_id) ? ' AND ' . ticketClientSql($client_id) . clientScopeSql('tickets.ticket_client_id') : reportClientSql('tickets.ticket_client_id', $client_id);
+    return "tickets.ticket_archived_at IS NULL" . $client_sql
         . ($agent_id ? " AND tickets.ticket_assigned_to = $agent_id" : '');
 }
 

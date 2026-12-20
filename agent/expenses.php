@@ -14,16 +14,33 @@
  * Takes ?vendor=, ?category=, ?account=, ?client=, ?method=, ?show=
  * (client, no_receipt, refunds) and the date filter - the dashboard,
  * vendor pages and reports link with them - and ?open= to open one.
+ *
+ * With ?client_id= of your own company's client record, the same - the
+ * company's expenses - inside that record, with its Recurring and Trips
+ * tabs. No other client has them.
  */
 
 // Default Column Sortby/Order Filter
 $sort = "expense_date";
 $order = "DESC";
 
-require_once "includes/inc_all.php";
+if (isset($_GET['client_id'])) {
+    require_once "includes/inc_all_client.php";
+    $client_url = "client_id=$client_id&";
+} else {
+    require_once "includes/inc_all.php";
+    $client_url = '';
+}
 
 // Perms
 enforceUserPermission('module_financial');
+
+if ($client_url && !$client_is_own) {
+    echo emptyStateHtml(['thing' => 'expenses', 'title' => "Expenses are your company's", 'text' => "They're under Expenses in the main menu, and on your own company's client record.", 'icon' => 'fa-shopping-cart', 'filtered' => false,
+        'actions' => [['label' => 'Open Expenses', 'href' => 'expenses.php', 'icon' => 'fa-shopping-cart']]]);
+    require_once "../includes/footer.php";
+    exit;
+}
 
 $can_edit = lookupUserPermission('module_financial') >= 2;
 $can_delete = lookupUserPermission('module_financial') >= 3;
@@ -134,7 +151,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
         </a>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a class="itflow-billing-stat" href="recurring_expenses.php">
+        <a class="itflow-billing-stat" href="recurring_expenses.php<?= $client_url ? "?client_id=$client_id" : '' ?>">
             <div class="itflow-billing-stat-label"><i class="fas fa-redo-alt me-1"></i>Recurring</div>
             <div class="itflow-billing-stat-value"><?= $stat_money($stats['recurring_monthly']) ?></div>
             <div class="itflow-billing-stat-note">a month from <?= $stats['recurring_count'] ?> running &middot; <?= $stat_money($stats['recurring_monthly'] * 12) ?> a year</div>
@@ -177,6 +194,9 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
 
     <div class="card-header py-3">
         <form autocomplete="off">
+            <?php if ($client_url) { ?>
+                <input type="hidden" name="client_id" value="<?= $client_id ?>">
+            <?php } ?>
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <?php if ($recurring_filter) { ?>
                 <input type="hidden" name="recurring_expense_id" value="<?= $recurring_filter ?>">
@@ -203,7 +223,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                         <option value="">- Any vendor -</option>
                         <?php
                         $sql_filter = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_description FROM vendors
-                            WHERE vendor_client_id = 0 AND EXISTS (SELECT 1 FROM expenses WHERE expense_vendor_id = vendor_id) ORDER BY vendor_name ASC");
+                            WHERE " . vendorOursSql() . " AND EXISTS (SELECT 1 FROM expenses WHERE expense_vendor_id = vendor_id) ORDER BY vendor_name ASC");
                         while ($row = mysqli_fetch_assoc($sql_filter)) {
                             $option_id = intval($row['vendor_id']); ?>
                             <option <?= $vendor_filter === $option_id ? 'selected' : '' ?> value="<?= $option_id ?>"<?= selectOptionVendor($row['vendor_name'], $row['vendor_description']) ?>><?= escapeHtml($row['vendor_name']) ?></option>

@@ -55,6 +55,11 @@ if ($rt_row) {
         );
     }
 
+    // Your own company's is our own work - never billable, as in the form (clientIsOwn(), functions/auth.php)
+    if (isset($rt_set['recurring_ticket_billable']) && clientIsOwn($rt_row['recurring_ticket_client_id'])) {
+        $rt_set['recurring_ticket_billable'] = 0;
+    }
+
     if (!$rt_set && $rt_assets === null && $rt_tasks === null && $rt_fill_ins === null && !array_key_exists('next_date', $_POST)) {
         $rt_refuse('Send at least one of subject, details, priority, frequency, next_date, repeat_on, billable, assigned_to, contact_id, asset_id, asset_ids, category_id, ticket_template_id, fill_ins or tasks.');
     }

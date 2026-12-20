@@ -40,6 +40,12 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
         enforceClientAccess();
     }
     $is_ours = !$client_id;
+    // One on your own company's client record is ours too (vendorOursSql()) - what we spend with it shows as well
+    $vendor_money = $is_ours || clientIsOwn($client_id);
+    // Whose licenses, assets, services, credentials, documents and files with them show - the client's, or for one of ours
+    // your own company's client record's, which has no vendors of its own (functions/vendor.php), to an agent who can open it
+    $own_client_id = ownClientId();
+    $records_client_id = !$is_ours ? $client_id : ($own_client_id && lookupUserPermission('module_client') >= 1 && hasClientAccess($own_client_id) ? $own_client_id : 0);
 
     $vendor_name = escapeHtml($vendor['vendor_name']);
     $vendor_description = escapeHtml($vendor['vendor_description']);
@@ -70,7 +76,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
     $can_financial = lookupUserPermission('module_financial') >= 1;
     $can_financial_edit = lookupUserPermission('module_financial') >= 2;
     // A client's vendor can be linked to that client's services
-    $can_link_services = !$is_ours && $can_support_edit && !$vendor_archived_at;
+    $can_link_services = $records_client_id && $can_support_edit && !$vendor_archived_at;
 
     // Override Tab Title // No Sanitizing needed as this var will only be used in the tab title
     $page_title = $vendor['vendor_name'];
@@ -83,21 +89,23 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
     $case_count = $case_open_count = 0;
     $licenses = $assets = $domains = $services = $logins = $documents = $files = [];
     if ($can_support) {
-        [$case_count, $case_open_count] = ticketCounts("tickets.ticket_client_id = $client_id AND tickets.ticket_vendor_id = $vendor_id");
-        $cases = ticketRows("tickets.ticket_client_id = $client_id AND tickets.ticket_vendor_id = $vendor_id", max(25, $case_open_count));
+        // One of ours - the internal cases with them, and your own company's client record's
+        $case_sql = ($is_ours && $records_client_id ? "tickets.ticket_client_id IN (0, $records_client_id)" : "tickets.ticket_client_id = $client_id") . " AND tickets.ticket_vendor_id = $vendor_id";
+        [$case_count, $case_open_count] = ticketCounts($case_sql);
+        $cases = ticketRows($case_sql, max(25, $case_open_count));
 
-        if (!$is_ours) {
+        if ($records_client_id) {
             $sql = mysqli_query($mysqli, "SELECT software_id AS id, software_name AS name, software_type, software_version, software_license_type,
                     software_seats, software_expire, software_purchase_reference, " . softwareSeatsUsedSql('software.software_id') . " AS seats_used
                 FROM software
-                WHERE software_client_id = $client_id AND software_vendor_id = $vendor_id AND software_archived_at IS NULL
+                WHERE software_client_id = $records_client_id AND software_vendor_id = $vendor_id AND software_archived_at IS NULL
                 ORDER BY software_expire IS NULL, software_expire ASC, software_name ASC");
             while ($row = mysqli_fetch_assoc($sql)) {
                 $licenses[] = $row;
             }
             $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_serial, asset_purchase_date, asset_purchase_reference, asset_warranty_expire
                 FROM assets
-                WHERE asset_client_id = $client_id AND asset_vendor_id = $vendor_id AND asset_archived_at IS NULL
+                WHERE asset_client_id = $records_client_id AND asset_vendor_id = $vendor_id AND asset_archived_at IS NULL
                 ORDER BY asset_warranty_expire IS NULL, asset_warranty_expire ASC, asset_name ASC");
             while ($row = mysqli_fetch_assoc($sql)) {
                 $assets[] = $row;
@@ -120,7 +128,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
             $domains[] = $row;
         }
     }
-    if ($can_credentials && !$is_ours) {
+    if ($can_credentials && $records_client_id) {
         // The whole credential, so the password and 2FA code are right there to use
         $logins = credentialRows("credential_id IN (SELECT credential_id FROM vendor_credentials WHERE vendor_id = $vendor_id)");
     }
@@ -128,7 +136,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
     // What we spend with one of ours
     $expenses = $recurring = [];
     $spend = null;
-    if ($is_ours && $can_financial) {
+    if ($vendor_money && $can_financial) {
         $spend = vendorSpend($vendor_id);
         $sql = mysqli_query($mysqli, "SELECT expense_id, expense_date, expense_amount, expense_currency_code, expense_description, expense_reference, expense_receipt, category_name, account_name,
                 expense_paid_by, (SELECT payer.user_name FROM users AS payer WHERE payer.user_id = expense_paid_by) AS paid_by_name
@@ -155,7 +163,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
     // What we buy from one of ours - the catalog items they supply
     $vendor_products = [];
     $can_sales = lookupUserPermission('module_sales') >= 1;
-    if ($is_ours && $can_sales) {
+    if ($vendor_money && $can_sales) {
         $sql = mysqli_query($mysqli, "SELECT product_id, product_name, product_type, product_code, product_vendor_part, product_price, product_cost, product_currency_code,
                 product_track_stock, product_frequency, product_seat_source, " . productStockSql() . " AS product_stock
             FROM products
@@ -195,6 +203,20 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
         if (!$case_count) {
             unset($vendor_tabs['cases']);
         }
+        // Your own company's client record's from them - its licenses, assets and services when it has any, and its
+        // credentials, documents and files, to link - before the history
+        if ($records_client_id) {
+            $history_tab = ['history' => $vendor_tabs['history']];
+            unset($vendor_tabs['history']);
+            $vendor_tabs += array_filter([
+                'licenses' => $licenses ? ['label' => 'Licenses', 'icon' => 'fa-cube', 'count' => count($licenses)] : null,
+                'assets' => $assets ? ['label' => 'Assets', 'icon' => 'fa-desktop', 'count' => count($assets)] : null,
+                'services' => $services ? ['label' => 'Services', 'icon' => 'fa-stream', 'count' => count($services)] : null,
+                'logins' => $can_credentials ? ['label' => 'Credentials', 'icon' => 'fa-key', 'count' => count($logins)] : null,
+                'documents' => $can_support ? ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => count($documents)] : null,
+                'files' => $can_support ? ['label' => 'Files', 'icon' => 'fa-folder', 'count' => count($files)] : null,
+            ]) + $history_tab;
+        }
     } else {
         $vendor_tabs = [
             'cases' => ['label' => 'Cases', 'icon' => 'fa-life-ring', 'count' => $case_count, 'badge' => $case_open_count],
@@ -212,6 +234,19 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
         }
         if (!$can_credentials) {
             unset($vendor_tabs['logins']);
+        }
+        // Your own company's - what we spend with them and buy from them, before its history
+        if (!$is_ours && $vendor_money) {
+            $history_tab = ['history' => $vendor_tabs['history']];
+            unset($vendor_tabs['history']);
+            if ($can_financial) {
+                $vendor_tabs['expenses'] = ['label' => 'Expenses', 'icon' => 'fa-shopping-cart', 'count' => $spend ? $spend['count'] : 0];
+                $vendor_tabs['recurring'] = ['label' => 'Recurring', 'icon' => 'fa-redo-alt', 'count' => count($recurring)];
+            }
+            if ($can_sales && $vendor_products) {
+                $vendor_tabs['products'] = ['label' => 'Products', 'icon' => 'fa-box-open', 'count' => count($vendor_products)];
+            }
+            $vendor_tabs += $history_tab;
         }
     }
     // The parts of ITFlow switched off (Admin > Settings > Modules) - their tabs and New items go
@@ -231,7 +266,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
         return "post.php?unlink_item&from=vendor&id=$vendor_id&to=$to&other=" . intval($other_id) . "&csrf_token=" . $_SESSION['csrf_token'];
     };
     $new_case_url = "modals/ticket/ticket_add.php?client_id=$client_id&vendor_id=$vendor_id";
-    $can_new = !$vendor_archived_at && (($is_ours && $can_financial_edit && $vendor_accounting) || (!$is_ours && ($vendor_itdoc || $vendor_ticketing) && ($can_support_edit || ($can_credentials_edit && $vendor_itdoc))));
+    $can_new = !$vendor_archived_at && (($vendor_money && $can_financial_edit && $vendor_accounting) || (!$is_ours && ($vendor_itdoc || $vendor_ticketing) && ($can_support_edit || ($can_credentials_edit && $vendor_itdoc))));
 
     ?>
 
@@ -321,6 +356,15 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                 <?php if ($can_credentials_edit && $vendor_itdoc) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>">
                                         <i class="fas fa-fw fa-key text-secondary me-2"></i>Portal Credential
+                                    </a>
+                                <?php } ?>
+                                <?php if ($vendor_money && $can_financial_edit && $vendor_accounting) { ?>
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense_add.php?vendor_id=<?= $vendor_id ?>">
+                                        <i class="fas fa-fw fa-receipt text-secondary me-2"></i>Expense
+                                    </a>
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/recurring_expense/recurring_expense_add.php?vendor_id=<?= $vendor_id ?>">
+                                        <i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Recurring Expense
                                     </a>
                                 <?php } ?>
                                 <?php if ($can_support_edit && $vendor_itdoc) { ?>
@@ -571,7 +615,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                         <div class="itflow-asset-pane-bar">
                             <span class="text-body-secondary small">Licenses and subscriptions bought through them, soonest renewal first.</span>
                             <?php if ($can_support_edit && !$vendor_archived_at) { ?>
-                                <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/software/software_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>"><i class="fas fa-plus me-2"></i>New License</button>
+                                <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/software/software_add.php?client_id=<?= $records_client_id ?>&vendor_id=<?= $vendor_id ?>"><i class="fas fa-plus me-2"></i>New License</button>
                             <?php } ?>
                         </div>
                         <?php if ($licenses) { ?>
@@ -579,7 +623,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                 <?php foreach ($licenses as $license) {
                                     $renewal = softwareRenewal($license['software_expire']); ?>
                                     <li class="itflow-link-row">
-                                        <?= linkRowHtml('software', $license, $client_id) ?>
+                                        <?= linkRowHtml('software', $license, $records_client_id) ?>
                                         <?php if ($renewal) { ?><span class="text-nowrap"><?= softwareRenewalPill($renewal) ?></span><?php } ?>
                                     </li>
                                 <?php } ?>
@@ -596,7 +640,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                         <div class="itflow-asset-pane-bar">
                             <span class="text-body-secondary small">Bought from them, warranty ending soonest first - what to have to hand for a claim.</span>
                             <?php if ($can_support_edit && !$vendor_archived_at) { ?>
-                                <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset/asset_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>"><i class="fas fa-plus me-2"></i>New Asset</button>
+                                <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset/asset_add.php?client_id=<?= $records_client_id ?>&vendor_id=<?= $vendor_id ?>"><i class="fas fa-plus me-2"></i>New Asset</button>
                             <?php } ?>
                         </div>
                         <?php if ($assets) { ?>
@@ -697,7 +741,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                     <!-- Services they are part of -->
                     <div class="tab-pane fade" id="vendor-pane-services" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
-                            <span class="text-body-secondary small">The client's services that depend on them - who gets the call when one breaks.</span>
+                            <span class="text-body-secondary small"><?= $is_ours ? 'Your own services that depend on them' : 'The client\'s services that depend on them' ?> - who gets the call when one breaks.</span>
                             <?php if ($can_link_services) { ?>
                                 <?= linkPickerButton('vendor', $vendor_id, 'service', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2') ?>
                             <?php } ?>
@@ -713,7 +757,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                     <?php } ?>
 
                     <!-- Portal logins, documents and files -->
-                    <?php foreach (['logins' => ['credential', $logins, 'Their portal and support credentials - linked from the client\'s.', 'No credentials linked.', $can_credentials_edit],
+                    <?php foreach (['logins' => ['credential', $logins, 'Their portal and support credentials - linked from ' . ($is_ours ? 'your own client record\'s.' : 'the client\'s.'), 'No credentials linked.', $can_credentials_edit],
                                     'documents' => ['document', $documents, 'The contract, the escalation sheet, how to raise a case with them.', 'No documents linked.', $can_support_edit],
                                     'files' => ['file', $files, 'Quotes, invoices, the signed agreement.', 'No files linked.', $can_support_edit]] as $pane => [$to, $linked, $hint, $empty, $can_link]) {
                         if (!isset($vendor_tabs[$pane])) {
@@ -726,15 +770,15 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                     <div class="d-flex gap-2">
                                         <?= linkPickerButton('vendor', $vendor_id, $to, 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2') ?>
                                         <?php if ($to === 'credential') { ?>
-                                            <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/credential/credential_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>">
+                                            <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/credential/credential_add.php?client_id=<?= $records_client_id ?>&vendor_id=<?= $vendor_id ?>">
                                                 <i class="fas fa-plus me-2"></i>New Login
                                             </button>
                                         <?php } elseif ($to === 'document') { ?>
-                                            <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="xl" data-modal-url="modals/document/document_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>">
+                                            <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="xl" data-modal-url="modals/document/document_add.php?client_id=<?= $records_client_id ?>&vendor_id=<?= $vendor_id ?>">
                                                 <i class="fas fa-plus me-2"></i>New Document
                                             </button>
                                         <?php } else { ?>
-                                            <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-url="modals/file/file_upload.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>">
+                                            <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-url="modals/file/file_upload.php?client_id=<?= $records_client_id ?>&vendor_id=<?= $vendor_id ?>">
                                                 <i class="fas fa-upload me-2"></i>Upload
                                             </button>
                                         <?php } ?>
@@ -752,7 +796,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                 <ul class="list-unstyled mb-0 itflow-links itflow-license-links">
                                     <?php foreach ($linked as $linked_row) { ?>
                                         <li class="itflow-link-row">
-                                            <?= linkRowHtml($to, $linked_row, $client_id) ?>
+                                            <?= linkRowHtml($to, $linked_row, $records_client_id) ?>
                                             <?php if ($can_link) { ?>
                                                 <a class="itflow-link-remove" href="<?= $unlink_url($to, $linked_row['id']) ?>" title="Unlink <?= $to ?>"><i class="fas fa-unlink"></i></a>
                                             <?php } ?>

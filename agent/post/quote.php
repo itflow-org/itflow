@@ -17,6 +17,7 @@ if (isset($_POST['add_quote'])) {
     $client_id = intval($_POST['client_id']);
 
     enforceClientAccess();
+    enforceClientBilled($client_id); // not your own company's - it isn't billed (functions/auth.php)
 
     // Atomically increment and get the new quote number
     mysqli_query($mysqli, "
@@ -65,6 +66,7 @@ if (isset($_POST['add_quote_copy'])) {
 
     // Destination: can you write to the client you're copying INTO?
     enforceClientAccess($client_id);
+    enforceClientBilled($client_id); // not your own company's - it isn't billed (functions/auth.php)
 
     $config_quote_prefix = escapeSql($config_quote_prefix);
 

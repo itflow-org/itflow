@@ -180,6 +180,52 @@ function clientNotLeadSql($keep = 0) {
     return " AND (clients.client_lead = 0" . ($keep ? " OR clients.client_id IN (" . implode(',', $keep) . ")" : '') . ")";
 }
 
+/*
+ * Your own company's client record (Admin > Settings > Company details), 0 for none. Read here when the settings
+ * weren't loaded - the API and most cron jobs don't load them (includes/load_global_settings.php).
+ */
+function ownClientId() {
+    global $mysqli, $config_internal_client_id;
+    if (!isset($config_internal_client_id)) {
+        $config_internal_client_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_internal_client_id FROM settings WHERE company_id = 1"))[0] ?? 0);
+    }
+    return intval($config_internal_client_id);
+}
+
+/*
+ * Whether $client_id is your own company's client record (ownClientId()). It isn't billed: no
+ * invoices, quotes, contracts or payments, and nothing on it waits to be billed (clientNotOwnSql()).
+ */
+function clientIsOwn($client_id) {
+    return intval($client_id) > 0 && intval($client_id) === ownClientId();
+}
+
+/*
+ * Leaves your own company's client record out of a query - a list of clients to bill, or of work waiting to be billed.
+ * $column is the client id it compares; $keep is a client already picked, which stays. Returns " AND ..." or ''.
+ */
+function clientNotOwnSql($column = 'clients.client_id', $keep = 0) {
+    $own = ownClientId();
+    return $own && $own !== intval($keep) ? " AND $column != $own" : '';
+}
+
+/**
+ * Why nothing new is billed to $client_id, or '' when it can be: your own company's client record isn't billed, so no
+ * new invoice, quote, recurring invoice or contract is started for it - what it has already stays, and carries on.
+ */
+function clientOwnBillingRefusal($client_id) {
+    return clientIsOwn($client_id) ? "That is your own company's client record - it isn't billed, so nothing new is invoiced, quoted or put under contract for it" : '';
+}
+
+/** A handler stops here for your own company's client record - nothing new is billed to it (clientOwnBillingRefusal()). */
+function enforceClientBilled($client_id) {
+    $refusal = clientOwnBillingRefusal($client_id);
+    if ($refusal !== '') {
+        flashAlert($refusal, 'error');
+        redirect();
+    }
+}
+
 // Client-scope SQL fragment for a list query, built from the signed-in user's allow / deny lists.
 // Admin and unrestricted users get no restriction. This is the list-level counterpart to
 // enforceClientAccess(), which gates a single record.

@@ -698,10 +698,10 @@ function tripMileageCategory() {
 function tripMileageVendor() {
     global $mysqli;
     $id = tripRules()['vendor_id'];
-    if ($id && mysqli_num_rows(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_id = $id AND vendor_client_id = 0"))) {
+    if ($id && mysqli_num_rows(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_id = $id AND " . vendorOursSql()))) {
         return $id;
     }
-    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_client_id = 0 AND vendor_name = 'Mileage' ORDER BY vendor_archived_at IS NULL DESC, vendor_id ASC LIMIT 1"));
+    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE " . vendorOursSql() . " AND vendor_name = 'Mileage' ORDER BY vendor_archived_at IS NULL DESC, vendor_id ASC LIMIT 1"));
     if ($row) {
         $id = intval($row[0]);
     } else {
@@ -846,9 +846,9 @@ function tripClaim($user_id, array $trip_ids, array $opts, &$error = '') {
 
 /* Billing */
 
-/** The SQL that makes a trip to bill: billable, for a client, on no invoice yet. */
+/** The SQL that makes a trip to bill: billable, for a client but not your own company, on no invoice yet. */
 function tripUnbilledSql() {
-    return 'trips.trip_billable = 1 AND trips.trip_invoice_id = 0 AND trips.trip_client_id > 0 AND trips.trip_archived_at IS NULL';
+    return 'trips.trip_billable = 1 AND trips.trip_invoice_id = 0 AND trips.trip_client_id > 0 AND trips.trip_archived_at IS NULL' . clientNotOwnSql('trips.trip_client_id');
 }
 
 /**

@@ -485,7 +485,7 @@ function expenseImportRules() {
     global $mysqli;
     $rules = [];
     $sql = mysqli_query($mysqli, "SELECT import_rule_id, import_rule_match, import_rule_vendor_id, import_rule_category_id, import_rule_client_id, import_rule_billable
-        FROM expense_import_rules JOIN vendors ON vendor_id = import_rule_vendor_id AND vendor_archived_at IS NULL AND vendor_client_id = 0");
+        FROM expense_import_rules JOIN vendors ON vendor_id = import_rule_vendor_id AND vendor_archived_at IS NULL AND " . vendorOursSql());
     while ($row = mysqli_fetch_assoc($sql)) {
         $rules[$row['import_rule_match']] = ['id' => intval($row['import_rule_id']), 'vendor_id' => intval($row['import_rule_vendor_id']),
             'category_id' => intval($row['import_rule_category_id']), 'client_id' => intval($row['import_rule_client_id']), 'billable' => intval($row['import_rule_billable'])];
@@ -750,7 +750,7 @@ function expenseImportSave(array $import, array $picks, &$error = '') {
         }
         $name_key = mb_strtolower($item['new_vendor']);
         if (!isset($by_name[$name_key])) {
-            $existing = mysqli_fetch_row(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_client_id = 0 AND vendor_archived_at IS NULL AND vendor_name = '" . escapeSql($item['new_vendor']) . "' LIMIT 1"));
+            $existing = mysqli_fetch_row(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE " . vendorOursSql() . " AND vendor_archived_at IS NULL AND vendor_name = '" . escapeSql($item['new_vendor']) . "' LIMIT 1"));
             if ($existing) {
                 $by_name[$name_key] = intval($existing[0]);
             } else {

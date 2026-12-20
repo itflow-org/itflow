@@ -139,6 +139,8 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     if ($route) {
         [$priority, $category_id, $assigned_to, $billable] = mailRouteTicketFields($route, $billable);
     }
+    // Never billable on your own company's record - our own work (functions/ticket_internal.php)
+    $billable = clientIsOwn($client_id) ? 0 : $billable;
     $status = $assigned_to ? TICKET_STATUS_OPEN : TICKET_STATUS_NEW;
     $priority_esc = escapeSql($priority);
 
@@ -346,13 +348,14 @@ function addBounce($message, array $headers, $from_email, $subject, $take_all = 
             $contacts += intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM contacts WHERE LOWER(contact_email) = '" . escapeSql(strtolower((string) $failed)) . "' AND contact_archived_at IS NULL"))[0] ?? 0);
         }
         if (!$contacts) {
-            logApp("Cron-Email-Parser", "info", "Email parser left a mail server's report from $from_email ($subject) in the inbox - it isn't about a ticket, an email ITFlow sent or a contact");
+            // logApp() takes plain text and escapes it itself - the sender and subject come in escaped
+            logApp("Cron-Email-Parser", "info", "Email parser left a mail server's report from " . stripslashes($from_email) . " (" . stripslashes($subject) . ") in the inbox - it isn't about a ticket, an email ITFlow sent or a contact");
             return false;
         }
     }
 
     if ($bounce['delayed']) {
-        logApp("Cron-Email-Parser", "info", "Email parser set aside a delivery delay notice from $from_email ($subject) - the email is still being tried");
+        logApp("Cron-Email-Parser", "info", "Email parser set aside a delivery delay notice from " . stripslashes($from_email) . " (" . stripslashes($subject) . ") - the email is still being tried");
         return true;
     }
 
@@ -1280,7 +1283,8 @@ foreach ($messages as $message) {
             if ($config_ticket_email_parse_unknown_senders || $message instanceof MailUnprocessedMessage || emailMessageIdOurs(ticketMailIdClean((string) $message->messageId()))
                 || ticketMailSubjectTicket(stripslashes($subject))
                 || ticketMailHeaderTicket((string) ($message->header('In-Reply-To')?->getRawValue() ?? ''), (string) ($message->header('References')?->getRawValue() ?? ''))) {
-                logApp("Cron-Email-Parser", "info", "Email parser skipped an email from ITFlow's own address $from_email ($subject) - mail it sent came back to this mailbox");
+                // logApp() takes plain text and escapes it itself - $from_raw and the subject without its slashes, here and below
+                logApp("Cron-Email-Parser", "info", "Email parser skipped an email from ITFlow's own address $from_raw (" . stripslashes($subject) . ") - mail it sent came back to this mailbox");
                 $processed_count++;
                 emailParserTake($message, $targetFolderPath);
             } else {
@@ -1312,7 +1316,7 @@ foreach ($messages as $message) {
         $ignored = !($message instanceof MailUnprocessedMessage && in_array($message->asked(), ['ticket', 'reply'], true)) ? mailIgnoreFind($from_raw) : null;
         if ($ignored) {
             mailIgnoreHit($ignored['ignored_sender_id']);
-            logApp("Cron-Email-Parser", "info", "Email parser set aside an email from $from_email ($subject) - " . escapeSql($ignored['ignored_sender_match']) . " is an ignored sender");
+            logApp("Cron-Email-Parser", "info", "Email parser set aside an email from $from_raw (" . stripslashes($subject) . ") - " . $ignored['ignored_sender_match'] . " is an ignored sender");
             $processed_count++;
             emailParserTake($message, $targetFolderPath);
             continue;
@@ -1350,7 +1354,7 @@ foreach ($messages as $message) {
         // ticket already, kept by its Message-ID (functions/ticket_mail_thread.php). Taken again, it was a second ticket
         $email_message_id = ticketMailIdClean((string) $message->messageId());
         if ($email_message_id !== '' && ($seen_ticket_id = ticketMailIdTicket($email_message_id))) {
-            logApp("Cron-Email-Parser", "info", "Email parser skipped a second copy of an email from $from_email ($subject) - it is on ticket ID $seen_ticket_id already");
+            logApp("Cron-Email-Parser", "info", "Email parser skipped a second copy of an email from $from_raw (" . stripslashes($subject) . ") - it is on ticket ID $seen_ticket_id already");
             $processed_count++;
             if ($message instanceof MailUnprocessedMessage) {
                 $message->ticket_id = intval($seen_ticket_id);
@@ -1413,7 +1417,7 @@ foreach ($messages as $message) {
 
             // Skip oversized attachments entirely
             if ($size > $max_attachment_bytes) {
-                logApp("Cron-Email-Parser", "warning", "Email parser skipped oversized attachment " . escapeSql($name) . " (" . round($size / 1048576, 1) . " MB) from $from_email ($subject)");
+                logApp("Cron-Email-Parser", "warning", "Email parser skipped oversized attachment $name (" . round($size / 1048576, 1) . " MB) from $from_raw (" . stripslashes($subject) . ")");
                 $dropped[] = ['name' => $name, 'why' => round($size / 1048576, 1) . ' MB - over the ' . round($max_attachment_bytes / 1048576) . ' MB an emailed file may be'];
                 continue;
             }
@@ -1539,7 +1543,7 @@ foreach ($messages as $message) {
 
         $route = $decision['route'] ?? null;
         if ($route && $route['gone']) {
-            logApp("Cron-Email-Parser", "warning", escapeSql("The email routing rule for " . $route['name'] . " names what isn't there any more - " . implode(', ', $route['gone']) . " - fix it in Admin > Settings > Tickets > Email Rules"));
+            logApp("Cron-Email-Parser", "warning", "The email routing rule for " . $route['name'] . " names what isn't there any more - " . implode(', ', $route['gone']) . " - fix it in Admin > Settings > Tickets > Email Rules");
         }
 
         // 1-3. A reply on a ticket - in its conversation, with its number in the subject, or with almost the same subject as an
@@ -1551,7 +1555,7 @@ foreach ($messages as $message) {
 
         // An out-of-office that answers no ticket - set aside: it isn't a ticket, and isn't answered
         if ($decision && $decision['action'] === 'set_aside') {
-            logApp("Cron-Email-Parser", "info", "Email parser set aside an automatic reply from $from_email ($subject) - it answers no ticket");
+            logApp("Cron-Email-Parser", "info", "Email parser set aside an automatic reply from $from_raw (" . stripslashes($subject) . ") - it answers no ticket");
             $email_processed = true;
         }
 
@@ -1600,7 +1604,7 @@ foreach ($messages as $message) {
             // A routing rule raised it - counted on its rule, with when
             if ($route && is_int($email_processed) && $email_processed > 0) {
                 mailRouteHit($route['rule']['routing_rule_id']);
-                logApp("Cron-Email-Parser", "info", escapeSql("Email parser routed an email from $from_raw (" . stripslashes($subject) . ") by the rule for " . $route['name'] . " - " . mailRouteSummary($route)));
+                logApp("Cron-Email-Parser", "info", "Email parser routed an email from $from_raw (" . stripslashes($subject) . ") by the rule for " . $route['name'] . " - " . mailRouteSummary($route));
             }
         }
 

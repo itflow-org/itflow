@@ -29,8 +29,8 @@
         data-modal-url="modals/client/client_edit.php?id=<?= $client_id ?>">
         <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit Client
     </a>
-    <?php if (empty($client_archived_at) && clientOnboardingCan()) {
-        // Onboard it a step at a time (functions/client_onboarding.php) - or carry on, or see where it got to
+    <?php if (empty($client_archived_at) && clientOnboardingCan() && !clientIsOwn($client_id)) {
+        // Onboard it a step at a time (functions/client_onboarding.php) - or carry on, or see where it got to. Not your own company's
         $client_onboarding_state = clientOnboardingState($client_id); ?>
         <a class="dropdown-item" href="<?= clientOnboardingUrl($client_id, $client_onboarding_state === 'finished' ? 'done' : '') ?>" data-client-onboarding="<?= $client_onboarding_state ?>">
             <i class="fas fa-fw fa-route text-secondary me-2"></i><?= ['none' => 'Onboard', 'open' => 'Carry On Onboarding', 'finished' => 'Onboarding'][$client_onboarding_state] ?>
@@ -70,7 +70,8 @@
 
     <?php if (empty($client_archived_at)) { ?>
         <div class="dropdown-divider"></div>
-        <?php if (lookupUserPermission('module_client') >= 2) {
+        <?php // Not your own company's - pick another in Company details first (clientIsOwn())
+        if (lookupUserPermission('module_client') >= 2 && !clientIsOwn($client_id)) {
             // Portal sign-in, shared links, recurring invoices and tickets, and the archive, in one go - or
             // the archive alone, with the rest unticked (modals/client/client_offboard.php) ?>
             <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/client/client_offboard.php?client_id=<?= $client_id ?>">
@@ -91,7 +92,8 @@
         </a>
     <?php } ?>
 
-    <?php if (lookupUserPermission("module_client") >= 3 && $client_archived_at) { ?>
+    <?php // Not your own company's - pick another in Company details first (clientIsOwn())
+    if (lookupUserPermission("module_client") >= 3 && $client_archived_at && !clientIsOwn($client_id)) { ?>
     <div class="dropdown-divider"></div>
     <a class="dropdown-item text-danger fw-bold" href="#" data-bs-toggle="modal" data-bs-target="#deleteClientModal<?= $client_id ?>">
         <i class="fas fa-fw fa-trash me-2"></i>Delete Client

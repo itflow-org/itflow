@@ -20,7 +20,7 @@ $client_top_head_skip = true;
 
 require_once "includes/inc_all_client.php";
 
-$access = clientOverviewAccess();
+$access = clientOverviewAccess($client_id);
 $renewals = $access['docs'] ? clientOverviewRenewals($client_id) : null;
 $attention = clientOverviewAttention($client_id, $access, $renewals);
 $open_tickets = $access['tickets'] ? clientOverviewOpenTickets($client_id) : null;
@@ -65,9 +65,10 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                 <div class="flex-grow-1 overflow-hidden itflow-ov-hero-name">
                     <h1 class="itflow-dash-greeting mb-1">
                         <?= $client_name ?>
+                        <?php if ($client_is_own) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-primary align-middle fw-normal ms-1" title="Your own company's client record, set in Admin &gt; Settings &gt; Company details - it isn't billed">Your company</span></span><?php } ?>
                         <?php if ($client_is_lead) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-info align-middle fw-normal ms-1">Lead</span></span><?php } ?>
                         <?php if ($client_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary align-middle fw-normal ms-1">Archived</span></span><?php } ?>
-                        <?php if (!empty($config_module_enable_accounting) && ($ov_tax = taxClient($client_id))['exempt']) { ?>
+                        <?php if (!empty($config_module_enable_accounting) && !$client_is_own && ($ov_tax = taxClient($client_id))['exempt']) { ?>
                             <span class="fs-6"><span class="badge rounded-pill align-middle fw-normal ms-1 <?= $ov_tax['expired'] ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis' ?>" title="<?= escapeHtml(taxExemptText($ov_tax)) ?>"><?= $ov_tax['expired'] ? 'Tax exempt - certificate expired' : 'Tax exempt' ?></span></span>
                         <?php } ?>
                     </h1>
@@ -179,7 +180,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                                 $last_activity = $ticket['ticket_updated_at'] ?: $ticket['ticket_created_at'];
                                 $ticket_who = trim(implode(', ', array_filter([$ticket['contact_name'], $ticket['user_name'] ? 'assigned to ' . $ticket['user_name'] : 'unassigned'])));
                                 ?>
-                                <a href="ticket.php?client_id=<?= $client_id ?>&ticket_id=<?= intval($ticket['ticket_id']) ?>" class="list-group-item list-group-item-action py-2">
+                                <a href="<?= escapeHtml(ticketUrl($ticket['ticket_id'], $ticket['ticket_client_id'])) ?>" class="list-group-item list-group-item-action py-2">
                                     <span class="itflow-dash-dot bg-<?= $priority_colors[$ticket['ticket_priority']] ?? 'secondary' ?>" title="<?= escapeHtml($ticket['ticket_priority']) ?> priority"></span>
                                     <span class="overflow-hidden">
                                         <span class="d-block text-truncate"><span class="small text-body-secondary me-2"><?= escapeHtml($ticket['ticket_prefix'] . $ticket['ticket_number']) ?></span><?= escapeHtml($ticket['ticket_subject']) ?></span>
@@ -363,7 +364,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                     <div class="list-group list-group-flush">
                         <?php foreach ($open_projects['projects'] as $project_id => $project) {
                             $project_stats = $open_projects['stats'][$project_id]; ?>
-                            <a href="<?= escapeHtml(projectUrl($project_id, $client_id)) ?>" class="list-group-item list-group-item-action py-2">
+                            <a href="<?= escapeHtml(projectUrl($project_id, $project['project_client_id'])) ?>" class="list-group-item list-group-item-action py-2">
                                 <span class="d-flex align-items-center gap-2">
                                     <span class="flex-grow-1 text-truncate"><span class="small text-body-secondary me-2"><?= escapeHtml(projectReference($project)) ?></span><?= escapeHtml($project['project_name']) ?></span>
                                     <?= projectDuePill($project) ?>

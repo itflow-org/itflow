@@ -39,6 +39,14 @@ if (isset($_POST['edit_your_user_details'])) {
         redirect();
     }
 
+    // An admin's own contact on your own company's record, as on Edit User - refused before anything else is saved (functions/user_contact.php)
+    $contact_error = '';
+    $contact_change = $session_is_admin ? userContactSave($session_user_id, $_POST, $contact_error) : '';
+    if ($contact_error !== '') {
+        flashAlert($contact_error, 'error');
+        redirect();
+    }
+
     // The signature goes on emailed replies - kept to HTML that is safe to send
     $signature = mysqli_real_escape_string($mysqli, documentHtmlPurify((string) ($_POST['signature'] ?? '')));
 
@@ -49,6 +57,9 @@ if (isset($_POST['edit_your_user_details'])) {
     if ($email_changed) {
         userNotifyChange($name, $me['user_email'], 'its email address is now ' . $email);
         $changes[] = 'email changed';
+    }
+    if ($contact_change !== '') {
+        $changes[] = $contact_change;
     }
     $avatar_error = '';
     if (!empty($_POST['remove_avatar'])) {

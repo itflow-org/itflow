@@ -50,8 +50,9 @@ if ($client_id) {
     while ($row = mysqli_fetch_assoc($sql)) {
         $network_options[] = $row;
     }
+    // The client's - ours on your own company's client record (vendorForClientSql()) - and the one it has, whoever's it is now
     $sql = mysqli_query($mysqli, "SELECT vendor_archived_at, vendor_id, vendor_name, vendor_description FROM vendors
-        WHERE vendor_client_id = $client_id AND (vendor_archived_at IS NULL OR vendor_id = $asset_vendor_id)
+        WHERE (" . vendorForClientSql($client_id) . " AND vendor_archived_at IS NULL) OR vendor_id = $asset_vendor_id
         ORDER BY vendor_favorite DESC, vendor_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $vendor_options[] = $row;

@@ -121,7 +121,8 @@ function ticketMailForwardAddress($value) {
 
 /*
  * The header block a forwarded email starts with, in $text: ['email', 'name', 'subject', 'line' => the line it
- * starts at, 'from_line' => its From line, 'marker' => the line above it that starts what was forwarded, or -1]. The first one from the top, the one
+ * starts at, 'from_line' => its From line, 'marker' => the line above it that starts what was forwarded, or -1, 'step' =>
+ * 2 when its lines are a blank line apart, else 1]. The first one from the top, the one
  * forwarded last. $forwarded: the subject says it is a forward (Fwd:, FW:), so a block with no line saying so counts too -
  * Outlook's has none, or one a reply has as well. Null without one.
  */
@@ -145,30 +146,37 @@ function ticketMailForwardBlock($text, $forwarded) {
             continue;
         }
         // A header block: another header line beside the From one, not blank lines apart - and a line above saying it
-        // is a forward, or a subject that does
-        $start = $i;
-        $labels = 0;
+        // is a forward, or a subject that does. Without one, its lines each a blank line apart ($step 2), two or more
+        // beside the From one: the plain text a mail server makes from Apple Mail's HTML has them so, and read as no
+        // block, the email that one forwards - a forward itself, its own block further down - was taken for it
         $subject = '';
-        for ($j = $i - 1; $j >= max(0, $i - 5) && trim($lines[$j]) !== ''; $j--) {
-            if (preg_match(TICKET_MAIL_FORWARD_LABEL, $lines[$j])) {
-                $labels++;
-                $start = $j;
+        foreach ([1, 2] as $step) {
+            $start = $i;
+            $labels = 0;
+            for ($j = $i - $step; $j >= max(0, $i - 5 * $step) && trim($lines[$j]) !== '' && ($step === 1 || trim($lines[$j + 1]) === ''); $j -= $step) {
+                if (preg_match(TICKET_MAIL_FORWARD_LABEL, $lines[$j])) {
+                    $labels++;
+                    $start = $j;
+                }
+            }
+            for ($j = $i + $step; $j < min($count, $i + 6 * $step + 1) && trim($lines[$j]) !== '' && ($step === 1 || trim($lines[$j - 1]) === ''); $j += $step) {
+                if (preg_match(TICKET_MAIL_FORWARD_LABEL, $lines[$j])) {
+                    $labels++;
+                }
+            }
+            if ($labels >= $step) {
+                break;
             }
         }
-        for ($j = $i + 1; $j < min($count, $i + 7) && trim($lines[$j]) !== ''; $j++) {
-            if (preg_match(TICKET_MAIL_FORWARD_LABEL, $lines[$j])) {
-                $labels++;
-            }
-        }
-        for ($j = $start; $j < min($count, $i + 7); $j++) {
+        for ($j = $start; $j < min($count, $i + 6 * $step + 1); $j++) {
             if (preg_match(TICKET_MAIL_FORWARD_SUBJECT_LABEL, $lines[$j], $s)) {
                 $subject = trim($s[1]);
                 break;
             }
         }
         $near_marker = $marker >= 0 && $start - $marker <= 4;
-        if ($labels && (($near_marker && $marker_says) || $forwarded)) {
-            return $who + ['subject' => $subject, 'line' => $start, 'from_line' => $i, 'marker' => $near_marker ? $marker : -1];
+        if ($labels >= $step && (($near_marker && $marker_says) || $forwarded)) {
+            return $who + ['subject' => $subject, 'line' => $start, 'from_line' => $i, 'marker' => $near_marker ? $marker : -1, 'step' => $step];
         }
     }
     return null;
@@ -182,12 +190,13 @@ function ticketMailForwardBlock($text, $forwarded) {
 function ticketMailForwardBlockRecipients($text, array $block) {
     $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", (string) $text));
     $from_line = intval($block['from_line'] ?? $block['line']);
+    $apart = intval($block['step'] ?? 1) === 2; // its lines a blank line apart - each blank line carries on to a header line
     $values = [];
     $open = -1; // the To or Cc line the next one can carry on
     for ($j = intval($block['line']), $end = min(count($lines), $from_line + 20); $j < $end; $j++) {
         $line = str_replace("\xC2\xA0", ' ', $lines[$j]);
         if (trim($line) === '') {
-            if ($j > $from_line) {
+            if ($j > $from_line && !($apart && isset($lines[$j + 1]) && preg_match(TICKET_MAIL_FORWARD_LABEL, $lines[$j + 1]))) {
                 break;
             }
             $open = -1;

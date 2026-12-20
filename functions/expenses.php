@@ -228,7 +228,7 @@ function expenseVendors($keep_id = 0) {
     $keep_id = intval($keep_id);
     $vendors = [];
     $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_description, vendor_archived_at FROM vendors
-        WHERE vendor_client_id = 0 AND (vendor_archived_at IS NULL OR vendor_id = $keep_id)
+        WHERE " . vendorOursSql() . " AND (vendor_archived_at IS NULL OR vendor_id = $keep_id)
         ORDER BY vendor_favorite DESC, vendor_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $vendors[intval($row['vendor_id'])] = $row;
@@ -1001,9 +1001,10 @@ function expenseBillPrice($cost, $markup) {
     return round(floatval($cost) * (1 + floatval($markup) / 100), 2);
 }
 
-/** The SQL that makes an expense to bill: billable, for a client, with a vendor and an amount, on no invoice yet. */
+/** The SQL that makes an expense to bill: billable, for a client but not your own company, with a vendor and an amount, on no invoice yet. */
 function expenseUnbilledSql() {
-    return "expense_billable = 1 AND expense_invoice_id IS NULL AND expense_client_id > 0 AND expense_vendor_id > 0 AND expense_amount > 0 AND expense_archived_at IS NULL";
+    return "expense_billable = 1 AND expense_invoice_id IS NULL AND expense_client_id > 0 AND expense_vendor_id > 0 AND expense_amount > 0 AND expense_archived_at IS NULL"
+        . clientNotOwnSql('expense_client_id');
 }
 
 /**

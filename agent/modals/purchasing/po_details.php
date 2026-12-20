@@ -17,7 +17,8 @@ if (!$po || !poAccessible($po['po_id'])) {
 if (in_array($po['po_status'], ['received', 'cancelled'], true)) {
     exit(json_encode(['error' => poNumber($po) . ' can no longer be changed.']));
 }
-$other = $po['po_ship_to_office_id'] === null;
+// An address typed in - and one to an office that isn't one any more (functions/offices.php), its address kept as typed
+$other = $po['po_ship_to_office_id'] === null || !isset(officesAll()[intval($po['po_ship_to_office_id'])]);
 $form_id = 'poDetails' . intval($po['po_id']);
 
 ob_start();

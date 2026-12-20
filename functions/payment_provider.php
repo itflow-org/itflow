@@ -163,7 +163,7 @@ function paymentProviderCheck(array $post, $before = null) {
     if (!empty($post['record_fees'])) {
         $vendor_id = intval($post['expense_vendor'] ?? 0);
         $category_id = intval($post['expense_category'] ?? 0);
-        $vendor = $vendor_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT vendor_id, vendor_archived_at FROM vendors WHERE vendor_id = $vendor_id AND vendor_client_id = 0 LIMIT 1")) : null;
+        $vendor = $vendor_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT vendor_id, vendor_archived_at FROM vendors WHERE vendor_id = $vendor_id AND " . vendorOursSql() . " LIMIT 1")) : null;
         if (!$vendor || ($vendor['vendor_archived_at'] && $vendor_id !== intval($before['payment_provider_expense_vendor'] ?? 0))) {
             $errors['expense_vendor'] = 'Pick the vendor its fees are paid to - one of your own, as ' . ($name !== '' ? $name : 'Stripe') . '.';
         }

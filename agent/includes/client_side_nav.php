@@ -320,7 +320,8 @@
 
                 <?php } ?>
 
-                <?php if ($config_module_enable_accounting == 1) { ?>
+                <?php // Your own company's client record has no billing - you don't bill yourself
+                if ($config_module_enable_accounting == 1 && empty($client_is_own)) { ?>
 
                     <li class="nav-header mt-3">BILLING</li>
 
@@ -397,6 +398,22 @@
                             </a>
                         </li>
                     <?php } ?>
+
+                <?php } ?>
+
+                <?php // Your own company's client record has the company's expenses instead - Expenses, with Recurring and Trips as its
+                // tabs, or Trips alone without Financial access (agentNavGroups())
+                $nav_own_expenses = $config_module_enable_accounting == 1 && !empty($client_is_own) ? agentNavGroupEntry('expenses') : null;
+                if ($nav_own_expenses) { ?>
+
+                    <li class="nav-header mt-3">FINANCE</li>
+
+                    <li class="nav-item">
+                        <a href="/agent/<?= $nav_own_expenses['file'] ?>?client_id=<?= $client_id ?>" class="nav-link <?= agentNavGroupActive('expenses') ? 'active' : '' ?>">
+                            <i class="nav-icon fas <?= $nav_own_expenses['icon'] ?>"></i>
+                            <p><?= escapeHtml($nav_own_expenses['label']) ?></p>
+                        </a>
+                    </li>
 
                 <?php } ?>
 

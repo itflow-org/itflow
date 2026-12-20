@@ -52,8 +52,8 @@ else {
     // Some endpoints set $sql = false themselves for a record that isn't there - that's not a failure either, so go by the database's error
     $db_error = mysqli_error($mysqli);
     if (!$sql && $db_error) {
-        // logApp() escapes its text itself
-        logApp("API", "Error", "Read query failed on API call to " . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) . " containing " . count($_GET) . " GET variables via API key " . $api_key_name . " from IP " . getIP() . " with agent " . getUserAgent() . ": " . $db_error);
+        // logApp() takes plain text and escapes it itself - the key's name as it is, not as it is shown
+        logApp("API", "Error", "Read query failed on API call to " . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) . " containing " . count($_GET) . " GET variables via API key " . html_entity_decode((string) $api_key_name, ENT_QUOTES, 'UTF-8') . " from IP " . getIP() . " with agent " . getUserAgent() . ": " . $db_error);
 
         // And to the PHP error log
         error_log("API Database Error: " . $db_error);

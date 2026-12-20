@@ -95,7 +95,7 @@ function productRow($product_id) {
 function productVendors() {
     global $mysqli;
     $vendors = [];
-    $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_name FROM vendors WHERE vendor_client_id = 0 AND vendor_archived_at IS NULL ORDER BY vendor_name ASC");
+    $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_name FROM vendors WHERE " . vendorOursSql() . " AND vendor_archived_at IS NULL ORDER BY vendor_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $vendors[intval($row['vendor_id'])] = $row['vendor_name'];
     }
@@ -187,7 +187,7 @@ function productSave(array $in, $product_id = 0, &$error = '', $source = 'edit')
 
     if ($has('vendor')) {
         $vendor_id = intval($in['vendor'] ?? 0);
-        if ($vendor_id && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM vendors WHERE vendor_id = $vendor_id AND vendor_client_id = 0"))) {
+        if ($vendor_id && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM vendors WHERE vendor_id = $vendor_id AND " . vendorOursSql()))) {
             $error = 'That vendor is not one of yours.';
             return 0;
         }

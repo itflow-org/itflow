@@ -15,6 +15,14 @@
  * take the Vendors permission (module_vendor, database 4.4.6) to see, change
  * and delete - a role can keep technicians out of our suppliers' numbers,
  * accounts and contacts. A client's are the client module's.
+ *
+ * Your own company's client record (clientIsOwn()) has no vendors of its own:
+ * one added there is one of ours, and those on it are moved to ours - no client -
+ * when it is picked, or a client is merged into it (vendorsMoveToOurs()). One list,
+ * on the main menu's Vendors and on that record; vendorOursSql() still counts one
+ * left on it as ours. Its assets, licenses, tickets, credentials, documents, files
+ * and services use ours (vendorForClientSql()), and one of ours shows what that
+ * record has from it on its page.
  */
 
 /**
@@ -53,7 +61,76 @@ function vendorPermissionReady() {
 
 /** The module a vendor belongs to - a client's are the client module's, ours the Vendors permission's. */
 function vendorModule($client_id) {
-    return intval($client_id) ? 'module_client' : (vendorPermissionReady() ? 'module_vendor' : 'module_financial');
+    return vendorClientId($client_id) ? 'module_client' : (vendorPermissionReady() ? 'module_vendor' : 'module_financial');
+}
+
+/** The client a vendor for $client_id is saved under, and whose rights it takes - none (one of ours) for your own company. */
+function vendorClientId($client_id) {
+    return clientIsOwn($client_id) ? 0 : intval($client_id);
+}
+
+/** SQL saying a vendor is one of ours - no client, or your own company's client record. */
+function vendorOursSql($column = 'vendor_client_id') {
+    $own = ownClientId();
+    return $own ? "$column IN (0, $own)" : "$column = 0";
+}
+
+/** SQL for the vendors a client's records use - the client's own, or ours for your own company's client record, which has none of its own, and with no client. */
+function vendorForClientSql($client_id, $column = 'vendor_client_id') {
+    $client_id = intval($client_id);
+    return !$client_id || clientIsOwn($client_id) ? vendorOursSql($column) : "$column = $client_id";
+}
+
+/**
+ * A client's vendors with the name of one of ours - made ours (vendorsMoveToOurs()), each is there twice, and two vendors
+ * can't be merged, so whoever moves them is told which. [client id => their names, as text]. $client_ids: only these clients.
+ */
+function vendorsNamedAsOurs(array $client_ids = []) {
+    global $mysqli;
+    $ids = array_values(array_filter(array_map('intval', $client_ids)));
+    $named = [];
+    $sql = mysqli_query($mysqli, "SELECT DISTINCT theirs.vendor_client_id, theirs.vendor_name FROM vendors theirs
+        JOIN vendors ours ON ours.vendor_client_id = 0 AND ours.vendor_archived_at IS NULL AND ours.vendor_name = theirs.vendor_name
+        WHERE theirs.vendor_archived_at IS NULL AND theirs.vendor_client_id " . ($ids ? 'IN (' . implode(',', $ids) . ')' : '> 0') . "
+        ORDER BY theirs.vendor_name ASC");
+    while ($row = mysqli_fetch_row($sql)) {
+        $named[intval($row[0])][] = html_entity_decode((string) $row[1], ENT_QUOTES, 'UTF-8');
+    }
+    return $named;
+}
+
+/** vendorsNamedAsOurs() names in words - before the move, "Comcast is already one of yours, so it will be there twice"; $after it, "Comcast is there twice now". Up to three named. */
+function vendorsTwiceText(array $names, $after = false) {
+    $names = array_values($names);
+    $more = count($names) - 3;
+    $shown = array_slice($names, 0, 3);
+    if ($more > 0) {
+        $shown[] = "$more more";
+    }
+    $list = count($shown) > 1 ? implode(', ', array_slice($shown, 0, -1)) . ' and ' . end($shown) : (string) ($shown[0] ?? '');
+    $one = count($names) === 1;
+    if ($after) {
+        return $list . ($one ? ' is there twice now' : ' are each there twice now');
+    }
+    return $list . ($one ? ' is already one of yours, so it will be there twice' : ' are already yours, so each will be there twice');
+}
+
+/** A client's vendors made ours - no client - as your own company's client record has none of its own. How many; $twice - those now there twice (vendorsNamedAsOurs()). */
+function vendorsMoveToOurs($client_id, &$twice = null) {
+    global $mysqli;
+    $client_id = intval($client_id);
+    $twice = [];
+    if (!$client_id) {
+        return 0;
+    }
+    $twice = vendorsNamedAsOurs([$client_id])[$client_id] ?? [];
+    mysqli_query($mysqli, "UPDATE vendors SET vendor_client_id = 0 WHERE vendor_client_id = $client_id");
+    return max(0, mysqli_affected_rows($mysqli));
+}
+
+/** SQL saying a vendor is a client's - not one of ours. */
+function vendorClientsSql($column = 'vendor_client_id') {
+    return "$column > 0" . clientNotOwnSql($column);
 }
 
 /**
@@ -62,7 +139,7 @@ function vendorModule($client_id) {
  * database has it, anyone may look one up, as they always could.
  */
 function vendorCan($client_id, $level) {
-    $client_id = intval($client_id);
+    $client_id = vendorClientId($client_id);
     if (!$client_id && $level <= 1 && !vendorPermissionReady()) {
         return true;
     }
@@ -71,7 +148,7 @@ function vendorCan($client_id, $level) {
 
 /** Stop here unless this agent may do this to a vendor of this client. */
 function vendorEnforce($client_id, $level) {
-    $client_id = intval($client_id);
+    $client_id = vendorClientId($client_id);
     if ($client_id) {
         enforceUserPermission('module_client', $level);
         enforceClientAccess($client_id);
@@ -91,12 +168,12 @@ function vendorCanOpen($vendor_id) {
     return vendorCan(0, 1) || !vendorIsOurs($vendor_id);
 }
 
-/** Is this one of our own vendors - one with no client? Looked up once a page. */
+/** Is this one of our own vendors (vendorOursSql())? Looked up once a page. */
 function vendorIsOurs($vendor_id) {
     global $mysqli;
     static $ours = null;
     if ($ours === null) {
-        $ours = array_flip(array_map('intval', array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_client_id = 0")), 0)));
+        $ours = array_flip(array_map('intval', array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE " . vendorOursSql())), 0)));
     }
     return isset($ours[intval($vendor_id)]);
 }
@@ -499,8 +576,8 @@ function vendorTemplateFormFields($template) {
  * How much each vendor is used, for the list's chips and the page's tabs:
  * open cases and cases, licenses, assets, domains, services, logins,
  * documents and files, and - for our own vendors - expenses, what was spent
- * with them this year, and recurring expenses. Only what belongs to the vendor's own client counts, which is
- * also what lets these use the client indexes.
+ * with them this year, and recurring expenses. Only what belongs to the vendor's own client counts - for one
+ * of ours, your own company's client record's too - which is also what lets these use the client indexes.
  */
 function vendorCounts($vendors) {
     global $mysqli;
@@ -516,6 +593,11 @@ function vendorCounts($vendors) {
     }
     if (!$counts) {
         return $counts;
+    }
+    // One of ours counts what your own company's client record has from it too - it has no vendors of its own (vendorForClientSql())
+    $own = ownClientId();
+    if (isset($clients[0]) && $own && hasClientAccess($own)) {
+        $clients[$own] = true;
     }
     $in = implode(',', array_keys($counts));
     $client_in = implode(',', array_keys($clients));
@@ -628,7 +710,7 @@ function vendorElsewhere($vendor, $limit = 50) {
     $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_account_number, vendor_client_id, client_name
         FROM vendors
         JOIN clients ON client_id = vendor_client_id
-        WHERE vendor_id != $vendor_id AND vendor_client_id > 0 AND vendor_archived_at IS NULL AND client_archived_at IS NULL
+        WHERE vendor_id != $vendor_id AND " . vendorClientsSql() . " AND vendor_archived_at IS NULL AND client_archived_at IS NULL
         AND ($match) " . clientScopeSql('vendor_client_id') . "
         ORDER BY client_name ASC
         LIMIT " . max(1, intval($limit)));

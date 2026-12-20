@@ -12,7 +12,8 @@
  *     a contact in the client portal (DEMO_MODE_ACCOUNTS, demoModeSignInEmail())
  *   - every page says it's the demo, and when it goes back to fresh data (demoModeBannerHtml())
  *   - the Demo Reset cron job puts it back every night: an empty database, the starter content,
- *     the demo data and the demo accounts, and the uploads folder emptied (demoModeReset())
+ *     the demo data and the demo accounts - linked to their contacts on the company's own client
+ *     record, with its offices (demoModeOwnCompany()) - and the uploads folder emptied (demoModeReset())
  *   - what would reach outside it, cost something, or lock other visitors out can't be changed
  *     (DEMO_MODE_LOCKS, demoModeGuard()) - everything else can, until the reset
  *   - links that open without signing in - an invoice's, a ticket's, the calendar feed - open
@@ -497,6 +498,7 @@ function demoModeReset($mysqli): array
         unset($_SESSION['user_encryption_session_ciphertext'], $_COOKIE['user_encryption_session_key']);
     }
     demoModeTimesheets($mysqli, $user_ids);
+    demoModeOwnCompany($mysqli, $user_ids);
 
     // A portal sign-in for the first demo client's primary contact
     $portal = '';
@@ -517,6 +519,72 @@ function demoModeReset($mysqli): array
     logAudit("Demo", "Reset", escapeSql("The demo went back to fresh demo data - {$counts['clients']} clients, " . count($user_ids) . " demo accounts" . ($portal !== '' ? " and a portal sign-in for $portal" : '')));
 
     return ['clients' => intval($counts['clients']), 'users' => count($user_ids), 'portal' => $portal];
+}
+
+/*
+ * The company's own client record in the demo - setup makes it (ownClientCreate(), functions/client.php) -
+ * with two branch offices as its locations, and the demo accounts as its contacts, each linked to theirs
+ * (functions/user_contact.php) with their title, phones and a laptop. The technician works from the
+ * Cranberry office and the accountant from Greensburg - so their trips, purchase orders and ticket emails
+ * show it (functions/offices.php) - and the admin from the main office. The demo data you can load on any
+ * install leaves your own record alone: there it is your real company.
+ */
+function demoModeOwnCompany($mysqli, array $user_ids): void
+{
+    $own = ownClientId();
+    if (!$own) {
+        return;
+    }
+    $company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_phone FROM companies WHERE company_id = 1")) ?: [];
+    // Its shortened name, which its devices' names start with - the company's initials, an all-capitals word whole: Summit Ridge IT is SRIT
+    $prefix = strtoupper(implode('', array_map(function ($word) {
+        return preg_match('/^[A-Z]{2,4}$/', $word) ? $word : mb_substr($word, 0, 1);
+    }, preg_split('/\s+/', trim((string) ($company['company_name'] ?? '')), -1, PREG_SPLIT_NO_EMPTY)))) ?: 'OUR';
+    mysqli_query($mysqli, "UPDATE clients SET client_abbreviation = '" . escapeSql(mb_substr($prefix, 0, 6)) . "' WHERE client_id = $own");
+
+    $offices = [
+        'cranberry' => ['location_name' => 'Cranberry Office', 'location_address' => '250 Ridgeline Drive', 'location_city' => 'Cranberry Township', 'location_zip' => '16066', 'location_phone' => '7245550140'],
+        'greensburg' => ['location_name' => 'Greensburg Office', 'location_address' => '41 Laurel Way', 'location_city' => 'Greensburg', 'location_zip' => '15601', 'location_phone' => '7245550170'],
+    ];
+    $location_ids = [];
+    foreach ($offices as $key => $office) {
+        $location_ids[$key] = starterInsert($mysqli, 'locations', $office + [
+            'location_state' => 'PA', 'location_country' => 'United States', 'location_phone_country_code' => '1', 'location_hours' => 'Monday to Friday, 8am to 5pm',
+            'location_primary' => $location_ids ? 0 : 1, 'location_client_id' => $own,
+        ]);
+    }
+
+    $staff = [
+        'admin' => ['title' => 'Owner', 'department' => 'Management', 'office' => '', 'extension' => '100', 'mobile' => '4125550111', 'laptop' => ['Lenovo', 'ThinkPad X1 Carbon']],
+        'technician' => ['title' => 'Field Technician', 'department' => 'Service', 'office' => 'cranberry', 'extension' => '201', 'mobile' => '4125550122', 'laptop' => ['Dell', 'Latitude 5450']],
+        'accountant' => ['title' => 'Office Manager', 'department' => 'Accounts', 'office' => 'greensburg', 'extension' => '301', 'mobile' => '4125550133', 'laptop' => ['HP', 'EliteBook 840 G11']],
+    ];
+    $number = 0;
+    foreach ($staff as $account => $person) {
+        $user_id = intval($user_ids[$account] ?? 0);
+        if (!$user_id) {
+            continue;
+        }
+        $location_id = $person['office'] !== '' ? $location_ids[$person['office']] : 0;
+        $contact_id = starterInsert($mysqli, 'contacts', [
+            'contact_name' => DEMO_MODE_ACCOUNTS[$account]['name'], 'contact_title' => $person['title'], 'contact_department' => $person['department'],
+            'contact_email' => DEMO_MODE_ACCOUNTS[$account]['email'], 'contact_phone_country_code' => '1',
+            'contact_phone' => $location_id ? $offices[$person['office']]['location_phone'] : (string) ($company['company_phone'] ?? ''),
+            'contact_extension' => $person['extension'], 'contact_mobile_country_code' => '1', 'contact_mobile' => $person['mobile'],
+            'contact_primary' => $account === 'admin' ? 1 : 0, 'contact_client_id' => $own,
+        ]);
+        if ($location_id) {
+            mysqli_query($mysqli, "INSERT INTO contact_locations SET contact_id = $contact_id, location_id = $location_id");
+        }
+        $number++;
+        $asset_id = starterInsert($mysqli, 'assets', [
+            'asset_type' => 'Laptop', 'asset_name' => "$prefix-LT-" . str_pad((string) $number, 2, '0', STR_PAD_LEFT),
+            'asset_make' => $person['laptop'][0], 'asset_model' => $person['laptop'][1], 'asset_serial' => demoSerial($prefix . $account),
+            'asset_os' => 'Windows 11 Pro', 'asset_status' => 'Deployed', 'asset_location_id' => $location_id, 'asset_client_id' => $own,
+        ]);
+        mysqli_query($mysqli, "INSERT INTO contact_assets SET contact_id = $contact_id, asset_id = $asset_id");
+        mysqli_query($mysqli, "UPDATE users SET user_contact_id = $contact_id, user_office_id = $location_id WHERE user_id = $user_id");
+    }
 }
 
 /*

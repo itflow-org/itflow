@@ -332,7 +332,8 @@ function importKinds() {
             'name' => 'name',
             'key' => ['name'],
             'find' => function (array $row, $client_id) {
-                return importFindBy('vendors', 'vendor', 'vendor_name', $row['name'] ?? '', "vendor_client_id = $client_id");
+                // Ours on your own company's client record (vendorForClientSql(), functions/vendor.php)
+                return importFindBy('vendors', 'vendor', 'vendor_name', $row['name'] ?? '', vendorForClientSql($client_id));
             },
             'row' => 'importVendorRow',
         ],
@@ -1188,7 +1189,8 @@ function importVendorRow(array $row, $client_id, $existing_id, $write) {
         $id = $existing_id;
         mysqli_query($mysqli, "UPDATE vendors SET $set WHERE vendor_id = $id");
     } else {
-        mysqli_query($mysqli, "INSERT INTO vendors SET $set, vendor_client_id = $client_id");
+        // Imported into your own company's record, ours - no client (vendorClientId(), functions/vendor.php)
+        mysqli_query($mysqli, "INSERT INTO vendors SET $set, vendor_client_id = " . vendorClientId($client_id));
         $id = intval(mysqli_insert_id($mysqli));
     }
     vendorAccountManagerSave($id, $post);

@@ -224,7 +224,7 @@ ob_start();
                     </div>
                 </div>
 
-                <?php if ($config_module_enable_accounting && lookupUserPermission('module_sales') >= 2 && $client_id) { ?>
+                <?php if ($config_module_enable_accounting && lookupUserPermission('module_sales') >= 2 && $client_id && !clientIsOwn($client_id)) { ?>
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" id="recurringBillable<?= $recurring_ticket_id ?>" name="billable" <?= $billable ? 'checked' : '' ?> value="1" data-template-field="billable">
                         <label class="form-check-label" for="recurringBillable<?= $recurring_ticket_id ?>">The tickets it raises are billable</label>

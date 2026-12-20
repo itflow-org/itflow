@@ -7,6 +7,11 @@ require_once '../require_post_method.php';
 // Default
 $delete_count = false;
 
+// Not your own company's client record (clientIsOwn(), functions/auth.php)
+if (!empty($client_id) && clientIsOwn($client_id)) {
+    apiDeny("That is your own company's client record - pick another in Admin > Settings > Company details first, then delete it.");
+}
+
 if (!empty($client_id)) {
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name FROM clients WHERE client_id = $client_id AND client_archived_at IS NOT NULL LIMIT 1"));
     $client_name = escapeSql($row['client_name'] ?? '');

@@ -53,7 +53,8 @@ ob_start();
         <li class="nav-item">
             <a class="nav-link active" data-bs-toggle="pill" href="#pills-client-details<?= $client_id ?>"><i class="fas fa-fw fa-users me-2 d-none d-lg-inline"></i>Details</a>
         </li>
-        <?php if ($config_module_enable_accounting) { ?>
+        <?php // Your own company's client record isn't billed - its billing fields stay as they are, out of sight (clientIsOwn())
+        if ($config_module_enable_accounting && !clientIsOwn($client_id)) { ?>
             <li class="nav-item">
                 <a class="nav-link" data-bs-toggle="pill" href="#pills-client-billing<?= $client_id ?>"><i class="fas fa-fw fa-file-invoice-dollar me-2 d-none d-lg-inline"></i>Billing</a>
             </li>
@@ -67,14 +68,18 @@ ob_start();
             <div class="tab-pane fade show active" id="pills-client-details<?= $client_id ?>">
 
                 <div class="mb-3">
-                    <label class="form-label">Name <strong class="text-danger">*</strong> / <span class="text-secondary">is lead</span></label>
+                    <?php // Your own company's client record is no lead - no tick for it (clientIsOwn(), functions/auth.php)
+                    $client_can_be_lead = !clientIsOwn($client_id); ?>
+                    <label class="form-label">Name <strong class="text-danger">*</strong><?php if ($client_can_be_lead) { ?> / <span class="text-secondary">is lead</span><?php } ?></label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
                         <input type="text" class="form-control" name="name" placeholder="Name or company" maxlength="200"
                                value="<?= $client_name ?>" required>
+                        <?php if ($client_can_be_lead) { ?>
                             <div class="input-group-text">
                                 <input class="form-check-input" type="checkbox" name="lead" value="1" <?php if($client_is_lead == 1){ echo "checked"; } ?>>
                             </div>
+                        <?php } ?>
                     </div>
                     <?php if ($client_is_lead == 1 && $client_archived_at === "" && clientOnboardingCan()) { ?>
                         <div class="form-text" data-onboard-lead>

@@ -44,8 +44,9 @@ ob_start();
                 <select class="form-select select2" name="into_client_id" required>
                     <option value="">- The client to keep -</option>
                     <?php
+                    // Your own company's client record isn't merged into a lead - the one kept becomes your own, and a lead isn't a client yet
                     $sql = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients
-                        WHERE client_id != $client_id AND client_archived_at IS NULL " . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");
+                        WHERE client_id != $client_id AND client_archived_at IS NULL " . (clientIsOwn($client_id) ? 'AND client_lead = 0 ' : '') . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");
                     while ($row = mysqli_fetch_assoc($sql)) { ?>
                         <option value="<?= intval($row['client_id']) ?>"<?= selectOptionClient($row['client_id'], $row['client_name'], $row['client_abbreviation']) ?>><?= escapeHtml($row['client_name']) ?></option>
                     <?php } ?>
@@ -62,6 +63,8 @@ ob_start();
         </div>
         <div class="small text-body-secondary mb-3">The kept client's details, billing settings, primary contact and location stay as they are. This client's quick notes are added under the kept client's.</div>
 
+        <!-- Your own company's client record is one of the two - what that does to the other, filled when a client is picked -->
+        <div class="alert alert-warning small py-2" data-client-merge-own hidden></div>
         <!-- Restricted agents whose sight of these records changes - filled when a client is picked -->
         <div class="alert alert-warning small py-2" data-client-merge-access hidden></div>
 
@@ -86,13 +89,18 @@ ob_start();
         form.dataset.wired = '1';
         var into = form.querySelector('select[name="into_client_id"]');
         var access = form.querySelector('[data-client-merge-access]');
+        var own = form.querySelector('[data-client-merge-own]');
         into.addEventListener('change', function () {
             access.hidden = true;
+            own.hidden = true;
             if (!into.value) {
                 return;
             }
             itflowGet('ajax.php', { client_merge_access: form.dataset.clientMerge, into: into.value }, function (data) {
-                var changes = JSON.parse(data).changes || [];
+                var answer = JSON.parse(data);
+                var changes = answer.changes || [];
+                own.textContent = answer.own || '';
+                own.hidden = !answer.own;
                 access.textContent = '';
                 if (!changes.length) {
                     return;

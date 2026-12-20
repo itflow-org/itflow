@@ -22,9 +22,10 @@ $client_header_open = ($_COOKIE['client_header_open'] ?? '0') === '1';
 if (empty($client_top_head_skip)) {
 
     $client_head_edit = lookupUserPermission("module_client") >= 2;
-    $client_head_billing = lookupUserPermission("module_financial") >= 1 && $config_module_enable_accounting == 1;
+    // Your own company's client record isn't billed (clientIsOwn())
+    $client_head_billing = lookupUserPermission("module_financial") >= 1 && $config_module_enable_accounting == 1 && empty($client_is_own);
     $client_head_support = lookupUserPermission("module_support") >= 1 && $config_module_enable_ticketing == 1;
-    $client_head_invoices = lookupUserPermission("module_sales") >= 1 && $config_module_enable_accounting == 1;
+    $client_head_invoices = lookupUserPermission("module_sales") >= 1 && $config_module_enable_accounting == 1 && empty($client_is_own);
     $client_head_glance_tickets = $client_head_support && $num_active_tickets > 0;
     $client_head_glance_due = $client_head_billing && $balance > 0;
     // Their time, where the primary location is, when it isn't the agent's (functions/user_timezone.php)
@@ -46,9 +47,10 @@ if (empty($client_top_head_skip)) {
                     <?php if ($client_type) { ?><span class="itflow-client-head-type"><?= $client_type ?></span><?php } ?>
                 </span>
             </a>
+            <?php if (!empty($client_is_own)) { ?><span class="badge rounded-pill text-bg-primary fw-normal" title="Your own company's client record, set in Admin &gt; Settings &gt; Company details - it isn't billed">Your company</span><?php } ?>
             <?php if ($client_is_lead) { ?><span class="badge rounded-pill text-bg-info fw-normal">Lead</span><?php } ?>
             <?php if ($client_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span><?php } ?>
-            <?php if (!empty($config_module_enable_accounting) && ($client_head_tax = taxClient($client_id))['exempt']) { ?>
+            <?php if (!empty($config_module_enable_accounting) && empty($client_is_own) && ($client_head_tax = taxClient($client_id))['exempt']) { ?>
                 <span class="badge rounded-pill fw-normal <?= $client_head_tax['expired'] ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis' ?>" title="<?= escapeHtml(taxExemptText($client_head_tax)) ?>"><?= $client_head_tax['expired'] ? 'Tax exempt - certificate expired' : 'Tax exempt' ?></span>
             <?php } ?>
             <?php // Its tags only - the + to change them is on the client's overview and the clients list ?>

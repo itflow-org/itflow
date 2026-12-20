@@ -41,6 +41,8 @@ if ($client_id > 0) {
         $row = mysqli_fetch_assoc($sql);
         $client_name = escapeHtml($row['client_name']);
         $client_is_lead = intval($row['client_lead']);
+        // Your own company's - nothing to bill on it (clientIsOwn())
+        $client_is_own = clientIsOwn($client_id);
         $client_type = escapeHtml($row['client_type']);
         $client_website = escapeHtml($row['client_website']);
         $client_referral = escapeHtml($row['client_referral']);
@@ -184,7 +186,7 @@ if ($client_id > 0) {
         $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT
             COALESCE(SUM(ticket_closed_at IS NULL AND ticket_status != 4), 0) AS num_active_tickets,
             COALESCE(SUM(ticket_closed_at IS NOT NULL), 0) AS num_closed_tickets
-            FROM tickets WHERE ticket_archived_at IS NULL AND ticket_client_id = $client_id"));
+            FROM tickets WHERE ticket_archived_at IS NULL AND " . ticketClientSql($client_id)));
 
         $num_active_tickets = intval($row['num_active_tickets']);
         $num_closed_tickets = intval($row['num_closed_tickets']);
@@ -234,16 +236,16 @@ if ($client_id > 0) {
         $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(asset_id) AS num FROM assets WHERE asset_archived_at IS NULL AND asset_client_id = $client_id"));
         $num_assets = intval($row['num']);
 
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(recurring_ticket_id) AS num FROM recurring_tickets WHERE recurring_ticket_client_id = $client_id AND recurring_ticket_paused_at IS NULL"));
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(recurring_ticket_id) AS num FROM recurring_tickets WHERE " . recurringTicketClientSql($client_id) . " AND recurring_ticket_paused_at IS NULL"));
         $num_recurring_tickets = intval($row['num']);
 
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(project_id) AS num FROM projects WHERE project_archived_at IS NULL AND project_completed_at IS NULL AND project_client_id = $client_id"));
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(project_id) AS num FROM projects WHERE project_archived_at IS NULL AND project_completed_at IS NULL AND " . projectClientSql($client_id)));
         $num_active_projects = intval($row['num']);
 
         $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(service_id) AS num FROM services WHERE service_client_id = $client_id AND service_archived_at IS NULL"));
         $num_services = intval($row['num']);
 
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(vendor_id) AS num FROM vendors WHERE vendor_archived_at IS NULL AND vendor_client_id = $client_id"));
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(vendor_id) AS num FROM vendors WHERE vendor_archived_at IS NULL AND " . ($client_is_own ? vendorOursSql() : "vendor_client_id = $client_id")));
         $num_vendors = intval($row['num']);
 
         $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(credential_id) AS num FROM credentials WHERE credential_archived_at IS NULL AND credential_client_id = $client_id"));
@@ -265,7 +267,7 @@ if ($client_id > 0) {
         $num_documents = intval($row['num']);
 
         // What is coming up - events still ahead, and series still running
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(event_id) AS num FROM calendar_events WHERE event_client_id = $client_id AND event_archived_at IS NULL
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(event_id) AS num FROM calendar_events WHERE " . calendarEventClientSql($client_id) . " AND event_archived_at IS NULL
             AND (COALESCE(event_end, event_start) >= CURDATE() OR (event_repeat <> '' AND (event_repeat_until IS NULL OR event_repeat_until >= CURDATE())))"));
         $num_calendar_events = intval($row['num']);
 

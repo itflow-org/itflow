@@ -12,7 +12,7 @@ $delete_count = false;
 if (!empty($vendor_id)) {
 
     // Archived first, as in the app
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT vendor_name FROM vendors WHERE vendor_id = $vendor_id AND vendor_client_id = $client_id AND vendor_archived_at IS NOT NULL LIMIT 1"));
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT vendor_name FROM vendors WHERE vendor_id = $vendor_id AND " . vendorForClientSql($client_id) . " AND vendor_archived_at IS NOT NULL LIMIT 1"));
 
     if ($row) {
 
@@ -30,7 +30,7 @@ if (!empty($vendor_id)) {
 
         // What came from them stays, from no vendor; tags and links go with it
         vendorClearReferences($vendor_id);
-        mysqli_query($mysqli, "DELETE FROM vendors WHERE vendor_id = $vendor_id AND vendor_client_id = $client_id LIMIT 1");
+        mysqli_query($mysqli, "DELETE FROM vendors WHERE vendor_id = $vendor_id AND " . vendorForClientSql($client_id) . " LIMIT 1");
         $delete_count = mysqli_affected_rows($mysqli);
 
         if ($delete_count > 0) {

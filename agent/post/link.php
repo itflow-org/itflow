@@ -30,7 +30,8 @@ function linkHandle($action, $from, $id, $to, $ids) {
 
     enforceUserPermission($relation['module'], 2);
 
-    $client_id = intval($source['client_id']);
+    // One of our vendors links your own company's client record's records (linkClientId(), functions/links.php)
+    $client_id = linkClientId($from, $source['client_id']);
     enforceClientAccess();
 
     $to_entity = LINK_ENTITIES[$to];

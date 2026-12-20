@@ -37,6 +37,11 @@ if ($client_id) {
         flashAlert('An archived client isn\'t onboarded - restore it first', 'error');
         redirect("/agent/client_overview.php?client_id=$client_id");
     }
+    // Your own company's client record isn't a client taken on - no agreement, no billing (clientIsOwn(), functions/auth.php)
+    if (clientIsOwn($client_id)) {
+        flashAlert('Your own company\'s client record isn\'t onboarded - that is for a client you take on', 'error');
+        redirect("/agent/client_overview.php?client_id=$client_id");
+    }
     $co_row = clientOnboardingRow($client_id) ?? clientOnboardingStart($client_id);
 } else {
     $co_row = null;

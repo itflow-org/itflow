@@ -44,7 +44,7 @@ $card_fee_fixed = round(floatval($row['payment_provider_card_fee_fixed'] ?? 0), 
 if (!$row) {
     $starts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT
         (SELECT account_id FROM accounts WHERE account_name = '" . escapeSql($name) . "' AND account_archived_at IS NULL LIMIT 1),
-        (SELECT vendor_id FROM vendors WHERE vendor_name = '" . escapeSql($name) . "' AND vendor_client_id = 0 AND vendor_archived_at IS NULL LIMIT 1),
+        (SELECT vendor_id FROM vendors WHERE vendor_name = '" . escapeSql($name) . "' AND " . vendorOursSql() . " AND vendor_archived_at IS NULL LIMIT 1),
         (SELECT category_id FROM categories WHERE category_type = 'Expense' AND category_name = 'Processing Fee' AND category_archived_at IS NULL LIMIT 1)"));
     $account_id = intval($starts[0] ?? 0);
     $vendor_id = intval($starts[1] ?? 0);
@@ -52,7 +52,7 @@ if (!$row) {
 }
 
 $accounts = mysqli_query($mysqli, "SELECT account_id, account_name, account_archived_at FROM accounts WHERE account_archived_at IS NULL OR account_id = $account_id ORDER BY account_name ASC");
-$vendors = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_archived_at FROM vendors WHERE vendor_client_id = 0 AND (vendor_archived_at IS NULL OR vendor_id = $vendor_id) ORDER BY vendor_name ASC");
+$vendors = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_archived_at FROM vendors WHERE " . vendorOursSql() . " AND (vendor_archived_at IS NULL OR vendor_id = $vendor_id) ORDER BY vendor_name ASC");
 $currency = (string) ($session_company_currency ?? '');
 
 // Where what is wrong with a field shows

@@ -115,8 +115,10 @@ function vendorTemplateUsage(array $vendor_template_ids) {
     if (!$ids) {
         return $usage;
     }
-    $sql = mysqli_query($mysqli, "SELECT vendor_template_id, COUNT(DISTINCT NULLIF(vendor_client_id, 0)) AS clients, SUM(vendor_client_id > 0) AS vendors,
-            SUM(vendor_client_id = 0) AS ours, MAX(vendor_created_at) AS last
+    // Your own company's client record's are ours (vendorOursSql())
+    $ours = vendorOursSql();
+    $sql = mysqli_query($mysqli, "SELECT vendor_template_id, COUNT(DISTINCT IF($ours, NULL, vendor_client_id)) AS clients, SUM(NOT ($ours)) AS vendors,
+            SUM($ours) AS ours, MAX(vendor_created_at) AS last
         FROM vendors LEFT JOIN clients ON client_id = vendor_client_id AND vendor_client_id > 0
         WHERE vendor_template_id IN (" . implode(',', $ids) . ") AND vendor_archived_at IS NULL AND (vendor_client_id = 0 OR client_archived_at IS NULL AND client_id IS NOT NULL)
         GROUP BY vendor_template_id");
@@ -733,12 +735,16 @@ function vendorTemplateCoverage($vendor_template_id, $required, array $tag_ids) 
 
 /*
  * The required templates a client has no current vendor from - [template id
- * => name]. None for an archived client or a lead.
+ * => name]. None for an archived client, a lead or your own company's client record.
  */
 function vendorTemplatesMissingFor($client_id) {
     global $mysqli;
     $client_id = intval($client_id);
     $missing = [];
+    // Your own company's client record has none of its own - its are ours, nobody's to miss (functions/vendor.php)
+    if (clientIsOwn($client_id)) {
+        return $missing;
+    }
     $sql = mysqli_query($mysqli, "SELECT vendor_template_id, vendor_template_name FROM vendor_templates
         WHERE vendor_template_archived_at IS NULL AND vendor_template_required IN (" . VENDOR_TEMPLATE_REQUIRED_EVERY . ", " . VENDOR_TEMPLATE_REQUIRED_TAGGED . ")
         AND EXISTS (SELECT 1 FROM clients WHERE clients.client_id = $client_id AND clients.client_archived_at IS NULL AND clients.client_lead = 0)

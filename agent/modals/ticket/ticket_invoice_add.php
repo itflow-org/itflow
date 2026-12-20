@@ -26,6 +26,9 @@ $reference = ticketReference($ticket);
 if (!$client_id) {
     exit(json_encode(['error' => 'Move the ticket to a client before invoicing it.']));
 }
+if (clientIsOwn($client_id)) {
+    exit(json_encode(['error' => "It's on your own company's client record, which isn't billed."]));
+}
 // Its parts still to bill
 $parts = array_filter(ticketPartsFor($ticket_id), function ($part) {
     return ticketPartState($part) === 'to_bill';

@@ -73,8 +73,9 @@ if (isset($_GET['ticket_id'])) {
 
         $client_id = intval($ticket['client_id']);
         $client_name = escapeHtml($ticket['client_name']);
-        // Our own work - no client, never billable (functions/ticket_internal.php)
+        // Our own work - no client, never billable (functions/ticket_internal.php) - as your own company's record's are
         $ticket_internal = ticketIsInternal($ticket);
+        $ticket_own_work = ticketIsOwnWork($ticket);
 
         $ticket_prefix = escapeHtml($ticket['ticket_prefix']);
         $ticket_number = intval($ticket['ticket_number']);
@@ -86,7 +87,7 @@ if (isset($_GET['ticket_id'])) {
         // Pictures from other sites held back until Show pictures (functions/ticket_pictures.php)
         $ticket_details = ticketHtmlForAgents($purifier, $ticket['ticket_details']);
         $ticket_priority = escapeHtml($ticket['ticket_priority']);
-        $ticket_billable = $ticket_internal ? 0 : intval($ticket['ticket_billable']);
+        $ticket_billable = $ticket_own_work ? 0 : intval($ticket['ticket_billable']);
         $ticket_scheduled_for = escapeHtml($ticket['ticket_schedule']);
         $ticket_onsite = intval($ticket['ticket_onsite']);
 
@@ -543,13 +544,15 @@ if (isset($_GET['ticket_id'])) {
         $ai_triage_changes = $ai_triage && $ai_triage['ai_triage_state'] === 'suggested' && $ticket_is_open ? aiTriageChanges($ai_triage, $ticket) : [];
 
         // Billing actions, decided once - the header shows Invoice once the work is done
-        $show_quote_button = $can_edit_ticket && $config_module_enable_accounting && $ticket_billable == 1 && empty($quote_id) && empty($invoice_id) && lookupUserPermission("module_sales") >= 2;
+        // Your own company's tickets aren't billed (clientIsOwn())
+        $ticket_billed_client = $config_module_enable_accounting && !clientIsOwn($client_id);
+        $show_quote_button = $can_edit_ticket && $ticket_billed_client && $ticket_billable == 1 && empty($quote_id) && empty($invoice_id) && lookupUserPermission("module_sales") >= 2;
         // Prepaid hours on a contract it drew from - all of it covered leaves nothing to invoice
         $ticket_prepaid_kept_out = false;
         $ticket_prepaid_uses = $config_module_enable_accounting && lookupUserPermission("module_sales") >= 1 ? contractHoursTicketUses($ticket_id, $ticket_prepaid_kept_out) : [];
         $ticket_prepaid_hours = round(array_sum(array_column($ticket_prepaid_uses, 'contract_block_use_hours')), 2);
         $ticket_prepaid_full = in_array('1', array_map('strval', array_column($ticket_prepaid_uses, 'contract_block_use_full')), true);
-        $show_invoice_button = $can_edit_ticket && $config_module_enable_accounting && $ticket_billable == 1 && empty($invoice_id) && !$ticket_prepaid_full && lookupUserPermission("module_sales") >= 2;
+        $show_invoice_button = $can_edit_ticket && $ticket_billed_client && $ticket_billable == 1 && empty($invoice_id) && !$ticket_prepaid_full && lookupUserPermission("module_sales") >= 2;
 
         // Trips - the driving done for it: anyone working it can log theirs (functions/trips.php)
         $show_trips = moduleOn('trips') && $client_id > 0;
@@ -563,7 +566,7 @@ if (isset($_GET['ticket_id'])) {
         $can_add_parts = $show_parts && $can_edit_ticket;
         $can_see_part_prices = ticketPartCanPrice(1);
         // Invoice opens for parts still to bill too, when its time is billed already or isn't billable
-        $show_invoice_button = $show_invoice_button || ($can_edit_ticket && $ticket_part_totals['to_bill'] > 0 && ticketPartCanPrice(2));
+        $show_invoice_button = $show_invoice_button || ($can_edit_ticket && $ticket_billed_client && $ticket_part_totals['to_bill'] > 0 && ticketPartCanPrice(2));
 
         // Values in the Details panel are links only when they can actually be changed
         $can_change_fields = $can_edit_ticket && !$ticket_is_closed;
@@ -2061,6 +2064,8 @@ if (isset($_GET['ticket_id'])) {
                                                 <a href="quote.php?quote_id=<?= $quote_id ?>" title="Open the quote">Quoted on <?= $quote_reference ?></a>
                                             <?php } elseif ($ticket_internal) { ?>
                                                 <span class="text-body-secondary" data-ticket-internal-billing title="Our own work - there's no client to invoice">Internal - not billed</span>
+                                            <?php } elseif ($ticket_own_work) { ?>
+                                                <span class="text-body-secondary" data-ticket-internal-billing title="Our own work - on your own company's client record, which isn't billed">Your company - not billed</span>
                                             <?php } elseif ($can_edit_ticket && lookupUserPermission("module_sales") >= 2) { ?>
                                                 <?= quickPick('billable', $ticket_id, $ticket_billable ? '1' : '0', ticketBillableHtml($ticket_billable, 'detail'), 'detail') ?>
                                             <?php } else { ?>

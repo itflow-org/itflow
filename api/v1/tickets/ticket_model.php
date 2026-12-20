@@ -58,7 +58,7 @@ if (isset($_POST['ticket_details'])) {
 }
 
 if (isset($_POST['ticket_vendor_id'])) {
-    $vendor_id = ticketClientOwnedId('vendor', $_POST['ticket_vendor_id'], $client_id);
+    $vendor_id = ticketClientOwnedId('vendor', $_POST['ticket_vendor_id'], $client_id, $ticket_row['ticket_vendor_id'] ?? 0);
 } elseif ($ticket_row) {
     $vendor_id = intval($ticket_row['ticket_vendor_id']);
 } else {
@@ -91,8 +91,8 @@ if (isset($_POST['ticket_billable'])) {
 } else {
     $billable = 0;
 }
-// Internal - our own work, as a new ticket with no client is - is never billable (functions/ticket_internal.php)
-if ($ticket_row ? ticketIsInternal($ticket_row) : !intval($client_id)) {
+// Our own work - internal, as a new ticket with no client is, or on your own company's record - is never billable (functions/ticket_internal.php)
+if ($ticket_row ? ticketIsOwnWork($ticket_row) : (!intval($client_id) || clientIsOwn($client_id))) {
     $billable = 0;
 }
 

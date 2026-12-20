@@ -190,14 +190,16 @@ function contactLocationsHtml($contact_id, $client_id, array $locations, $style 
  * and what is made there is picked in the picker - '' for an agent who can't add them.
  * $client_id when the window's client is fixed; otherwise the form's client_id is used. Styled
  * like the + beside a category picker (categoryAddButtonHtml()) - $class to match it where it differs.
+ * $fill, what the window starts with - New Contact takes a name and email.
  */
-function quickAddButton($type, $client_id = 0, $class = 'btn btn-outline-secondary') {
+function quickAddButton($type, $client_id = 0, $class = 'btn btn-outline-secondary', array $fill = []) {
     if (lookupUserPermission('module_client') < 2) {
         return '';
     }
     $titles = ['contact' => 'New contact', 'location' => 'New location', 'vendor' => 'New vendor'];
     return '<button type="button" class="' . escapeHtml($class) . '" data-quick-add="' . $type . '"'
         . (intval($client_id) ? ' data-quick-add-client="' . intval($client_id) . '"' : '')
+        . ($fill ? ' data-quick-add-fill="' . escapeHtml(http_build_query($fill)) . '"' : '')
         . ' title="' . $titles[$type] . '" aria-label="' . $titles[$type] . '"><i class="fas fa-fw fa-plus"></i></button>';
 }
 

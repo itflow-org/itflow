@@ -20,7 +20,8 @@ $period = reportPeriod('last_quarter');
 $client_id = reportClientId();
 $ticketing = reportFeatureOn('ticketing');
 $itdoc = reportFeatureOn('itdoc');
-$billing = reportFeatureOn('accounting') && reportPermission('module_sales') >= 1;
+// Your own company's record isn't billed (clientIsOwn(), functions/auth.php) - nothing invoiced to say, nor to advise
+$billing = reportFeatureOn('accounting') && reportPermission('module_sales') >= 1 && !clientIsOwn($client_id);
 $credentials_on = $itdoc && reportPermission('module_credential') >= 1;
 const REVIEW_OLD_YEARS = 5;
 
@@ -104,7 +105,7 @@ $projects = [];
 if ($client && $ticketing) {
     $sql = mysqli_query($mysqli, "SELECT project_id, project_prefix, project_number, project_name, project_start, project_due, project_budget_hours, project_created_at,
             project_completed_at, project_archived_at, project_client_id
-        FROM projects WHERE project_client_id = $client_id AND project_archived_at IS NULL
+        FROM projects WHERE " . projectClientSql($client_id) . " AND project_archived_at IS NULL
         AND (project_completed_at IS NULL OR project_completed_at >= '" . $period['start'] . "')
         ORDER BY project_completed_at IS NOT NULL, project_due IS NULL, project_due ASC, project_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {

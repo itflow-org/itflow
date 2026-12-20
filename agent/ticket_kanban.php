@@ -124,7 +124,7 @@ $tickets_tags = tagsForRecords('ticket', $board_ids);
                         <a class="itflow-ticket-card-subject" href="<?= $url ?>"><?= escapeHtml($row['ticket_subject']) ?></a>
 
                         <div class="small text-body-secondary text-truncate">
-                            <?php if (!$client_url) { ?>
+                            <?php if (!$client_url || !$row_client_id) { /* an internal one, on your own company's record too */ ?>
                                 <?= $row_client_id ? escapeHtml($row['client_name']) : ticketNoClientHtml($row, '') ?>
                                 <?php if (intval($row['contact_id'])) { ?><span class="mx-1">&middot;</span><?php } ?>
                             <?php } ?>

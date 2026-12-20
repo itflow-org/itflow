@@ -158,7 +158,7 @@ if (isset($_POST['asset_network_id'])) {
     $network = '0';
 }
 
-// Only the client's own, as in the asset form - another client's would show on this one's asset, and the asset on theirs
-$vendor = assetClientOwnedId('vendor', $vendor, $client_id);
+// Only the client's own, as in the asset form - another client's would show on this one's asset, and the asset on theirs. Its vendor stays, as in the form
+$vendor = assetClientOwnedId('vendor', $vendor, $client_id, $asset_row['asset_vendor_id'] ?? 0);
 $location = assetClientOwnedId('location', $location, $client_id);
 $network = assetClientOwnedId('network', $network, $client_id);

@@ -479,6 +479,7 @@ setupCreateCompany($mysqli, $company);
 echo "  {$company['name']} is saved.\n";
 setupSaveRegion($mysqli, $region);
 echo "  {$region['locale']}, {$region['currency_code']} and {$region['timezone']} are saved.\n";
+echo "  {$company['name']} has a client record of its own too - for your own tickets, documentation and offices.\n";
 
 if ($share) {
     echo setupShareTelemetry($mysqli, $installation_id, $comments) ? "  Thank you - the ITFlow project has it.\n" : "  The ITFlow project could not be reached - nothing was sent.\n";

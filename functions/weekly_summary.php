@@ -122,7 +122,7 @@ function weeklySummaryNumbers($from, $to) {
     $in = function ($column) use ($from, $to) {
         return "$column >= '$from' AND $column < '$to'";
     };
-    $n = ['new_clients' => intval($one("SELECT COUNT(*) FROM clients WHERE " . $in('client_created_at')))];
+    $n = ['new_clients' => intval($one("SELECT COUNT(*) FROM clients WHERE " . $in('client_created_at') . clientNotOwnSql('client_id')))];
     if ($config_module_enable_ticketing) {
         $n['opened'] = intval($one("SELECT COUNT(*) FROM tickets WHERE ticket_archived_at IS NULL AND " . $in('ticket_created_at')));
         $n['resolved'] = intval($one("SELECT COUNT(*) FROM tickets WHERE ticket_archived_at IS NULL AND " . $in('ticket_resolved_at')));

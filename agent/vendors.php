@@ -5,7 +5,8 @@
  * (our suppliers - what expenses are booked against), or every client's
  * (?view=clients) - which is how an outage at one ISP is checked against every
  * client that uses it. Ours and every client's are the main menu's Vendors,
- * with the Ours and Clients' switch between them.
+ * with the Ours and Clients' switch between them. Your own company's client
+ * record shows ours - the same list ($vendors_ours, vendorOursSql()).
  *
  * Favorite vendors come first. Each row is what a tech needs to make the call -
  * the support line and hours, the account number and PIN - and what the
@@ -21,21 +22,26 @@ if (isset($_GET['client_id'])) {
     // One client's vendors
     require_once "includes/inc_all_client.php";
     $view = 'client';
-    $client_query = "AND vendor_client_id = $client_id";
+    $client_query = $client_is_own ? "AND " . vendorOursSql() : "AND vendor_client_id = $client_id";
     $client_url = "client_id=$client_id&";
 } elseif (($_GET['view'] ?? '') === 'clients') {
     // Every client's vendors - in the main menu, as the other half of Vendors
     require_once "includes/inc_all.php";
     $view = 'clients';
-    $client_query = "AND vendor_client_id > 0";
+    $client_query = "AND " . vendorClientsSql();
     $client_url = "view=clients&";
 } else {
     // Ours - the Vendors permission's
     require_once "includes/inc_all.php";
     vendorEnforce(0, 1);
     $view = 'ours';
-    $client_query = "AND vendor_client_id = 0";
+    $client_query = "AND " . vendorOursSql();
     $client_url = '';
+}
+// Ours - the main menu's, or on your own company's client record
+$vendors_ours = $view === 'ours' || !empty($client_is_own);
+if ($vendors_ours) {
+    vendorEnforce(0, 1);
 }
 
 // Override Filter Header Archived
@@ -50,8 +56,8 @@ if ($view === 'clients') {
 if ($view !== 'ours') {
     enforceUserPermission('module_client');
 }
-$can_edit = $view === 'ours' ? vendorCan(0, 2) : lookupUserPermission('module_client') >= 2;
-$can_delete = $view === 'ours' ? vendorCan(0, 3) : lookupUserPermission('module_client') >= 3;
+$can_edit = $vendors_ours ? vendorCan(0, 2) : lookupUserPermission('module_client') >= 2;
+$can_delete = $vendors_ours ? vendorCan(0, 3) : lookupUserPermission('module_client') >= 3;
 $can_support = lookupUserPermission('module_support') >= 1;
 $can_credentials = lookupUserPermission('module_credential') >= 1;
 $can_financial = lookupUserPermission('module_financial') >= 1;
@@ -116,14 +122,16 @@ $vendors_counts = vendorCounts($vendors);
 
 $has_templates = (bool) mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM vendor_templates WHERE vendor_template_archived_at IS NULL LIMIT 1"));
 $add_url = "modals/vendor/vendor_add.php?" . ($view === 'client' ? "client_id=$client_id" : ($view === 'clients' ? 'view=clients' : ''));
+// Imported here, ours are ours - from your own company's record too
+$import_url = "modals/import/import.php?" . ($vendors_ours ? '' : $client_url) . "kind=vendors";
 
 // The vendor templates this client should have a vendor from, and hasn't
-$missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFor($client_id) : [];
+$missing_templates = $view === 'client' && !$vendors_ours && !$archived ? vendorTemplatesMissingFor($client_id) : [];
 // Ours or every client's - for whoever can see both, each counted in the archive state being shown
 $scope_counts = [];
 if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCan(0, 1)) {
-    $scope_counts['ours'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM vendors WHERE vendor_client_id = 0 AND vendor_archived_at IS " . ($archived ? 'NOT NULL' : 'NULL')))[0]);
-    $scope_counts['clients'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM vendors JOIN clients ON client_id = vendor_client_id WHERE vendor_client_id > 0 AND "
+    $scope_counts['ours'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM vendors WHERE " . vendorOursSql() . " AND vendor_archived_at IS " . ($archived ? 'NOT NULL' : 'NULL')))[0]);
+    $scope_counts['clients'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM vendors JOIN clients ON client_id = vendor_client_id WHERE " . vendorClientsSql() . " AND "
         . ($archived ? "(client_archived_at IS NOT NULL OR vendor_archived_at IS NOT NULL)" : "(client_archived_at IS NULL AND vendor_archived_at IS NULL)") . " " . clientScopeSql('vendor_client_id')))[0]);
 }
 
@@ -143,14 +151,14 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($can_edit && $has_templates) { ?>
-                        <?php if ($view !== 'ours') { ?>
+                        <?php if (!$vendors_ours) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/vendor/vendor_template_clients.php">
                                 <i class="fas fa-fw fa-users text-secondary me-2"></i>Add a Template to Clients
                             </a>
                         <?php } ?>
                     <?php } ?>
                     <?php if ($can_edit && $view !== 'clients') { ?>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=vendors">
+                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $import_url ?>">
                             <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                         </a>
                     <?php } ?>
@@ -191,7 +199,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                             FROM clients
                             JOIN vendors ON vendor_client_id = client_id
                             WHERE $archive_query
-                            " . clientScopeSql('clients.client_id') . "
+                            " . clientNotOwnSql() . clientScopeSql('clients.client_id') . "
                             ORDER BY client_name ASC
                         ");
                         while ($row = mysqli_fetch_assoc($sql_clients_filter)) {
@@ -312,7 +320,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                     <th>
                         <?= sortLink('vendor_account_number', 'Account') ?>
                     </th>
-                    <th><?= $view === 'ours' ? 'Spend' : 'With them' ?></th>
+                    <th><?= $vendors_ours ? 'Spend' : 'With them' ?></th>
                     <?php if ($view === 'clients') { ?>
                     <th>
                         <?= sortLink('client_name', 'Client') ?>
@@ -398,7 +406,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                                 <?php if ($can_support && $counts['open']) { ?>
                                     <a class="itflow-contact-chip is-alert" href="<?= $vendor_url ?>#cases" title="<?= $counts['open'] ?> open case<?= $counts['open'] === 1 ? '' : 's' ?> with them"><i class="fas fa-life-ring"></i><?= $counts['open'] ?></a>
                                 <?php } ?>
-                                <?php if ($view === 'ours') { ?>
+                                <?php if ($vendors_ours) { ?>
                                     <?php if ($can_financial && $counts['expense']) { ?>
                                         <span class="w-100 small text-nowrap"><strong><?= billingMoney($counts['spend_year'], $session_company_currency) ?></strong> <span class="text-body-secondary">this year</span></span>
                                     <?php } ?>
@@ -419,7 +427,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                                     <?php } ?>
                                 <?php } ?>
                                 <?php
-                                $shown = $view === 'ours'
+                                $shown = $vendors_ours
                                     ? ($can_support && $counts['open']) || ($can_financial && ($counts['expense'] || $counts['recurring']))
                                     : ($can_support && ($counts['open'] || $counts['software'] || $counts['asset'] || $counts['domain'] || $counts['service'])) || ($can_credentials && $counts['credential']);
                                 if (!$shown) { ?><span class="text-body-secondary small">Nothing yet</span><?php } ?>
@@ -479,11 +487,11 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
         'icon' => 'fa-building',
         'filtered' => $q || $tag_query,
         'views' => ['view'],
-        'title' => $view === 'ours' ? 'None of our own vendors yet' : 'No vendors yet',
-        'text' => $view === 'ours' ? 'The suppliers expenses are booked against.' : 'Their ISP, phone provider and software makers.',
+        'title' => $vendors_ours ? 'None of our own vendors yet' : 'No vendors yet',
+        'text' => $vendors_ours ? 'The suppliers expenses are booked against.' : 'Their ISP, phone provider and software makers.',
         'actions' => $can_edit ? array_merge(
             [['label' => 'New Vendor', 'modal' => $add_url, 'size' => 'lg']],
-            $view !== 'clients' ? [['label' => 'Import', 'modal' => "modals/import/import.php?{$client_url}kind=vendors", 'icon' => 'fa-upload', 'size' => 'lg']] : []
+            $view !== 'clients' ? [['label' => 'Import', 'modal' => $import_url, 'icon' => 'fa-upload', 'size' => 'lg']] : []
         ) : [],
     ];
     require_once "../includes/filter_footer.php";
