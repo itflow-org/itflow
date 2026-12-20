@@ -299,9 +299,14 @@ if (isset($_POST['merge_client'])) {
     enforceClientAccess($into_id);
 
     $from = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name FROM clients WHERE client_id = $from_id"));
-    $into = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name FROM clients WHERE client_id = $into_id"));
+    $into = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name, client_lead FROM clients WHERE client_id = $into_id"));
     if (!$from || !$into || $from_id === $into_id) {
         flashAlert('Pick another client to merge into', 'error');
+        redirect();
+    }
+    // Your own company's client record isn't merged into a lead - the one kept becomes your own (clientMerge()), and a lead isn't a client yet
+    if (clientIsOwn($from_id) && intval($into['client_lead'])) {
+        flashAlert('<strong>' . escapeHtml($into['client_name']) . '</strong> is a lead - your own company\'s client record is merged into a client', 'error');
         redirect();
     }
 

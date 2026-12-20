@@ -81,13 +81,49 @@ function vendorForClientSql($client_id, $column = 'vendor_client_id') {
     return !$client_id || clientIsOwn($client_id) ? vendorOursSql($column) : "$column = $client_id";
 }
 
-/** A client's vendors made ours - no client - as your own company's client record has none of its own. How many. */
-function vendorsMoveToOurs($client_id) {
+/**
+ * A client's vendors with the name of one of ours - made ours (vendorsMoveToOurs()), each is there twice, and two vendors
+ * can't be merged, so whoever moves them is told which. [client id => their names, as text]. $client_ids: only these clients.
+ */
+function vendorsNamedAsOurs(array $client_ids = []) {
+    global $mysqli;
+    $ids = array_values(array_filter(array_map('intval', $client_ids)));
+    $named = [];
+    $sql = mysqli_query($mysqli, "SELECT DISTINCT theirs.vendor_client_id, theirs.vendor_name FROM vendors theirs
+        JOIN vendors ours ON ours.vendor_client_id = 0 AND ours.vendor_archived_at IS NULL AND ours.vendor_name = theirs.vendor_name
+        WHERE theirs.vendor_archived_at IS NULL AND theirs.vendor_client_id " . ($ids ? 'IN (' . implode(',', $ids) . ')' : '> 0') . "
+        ORDER BY theirs.vendor_name ASC");
+    while ($row = mysqli_fetch_row($sql)) {
+        $named[intval($row[0])][] = html_entity_decode((string) $row[1], ENT_QUOTES, 'UTF-8');
+    }
+    return $named;
+}
+
+/** vendorsNamedAsOurs() names in words - before the move, "Comcast is already one of yours, so it will be there twice"; $after it, "Comcast is there twice now". Up to three named. */
+function vendorsTwiceText(array $names, $after = false) {
+    $names = array_values($names);
+    $more = count($names) - 3;
+    $shown = array_slice($names, 0, 3);
+    if ($more > 0) {
+        $shown[] = "$more more";
+    }
+    $list = count($shown) > 1 ? implode(', ', array_slice($shown, 0, -1)) . ' and ' . end($shown) : (string) ($shown[0] ?? '');
+    $one = count($names) === 1;
+    if ($after) {
+        return $list . ($one ? ' is there twice now' : ' are each there twice now');
+    }
+    return $list . ($one ? ' is already one of yours, so it will be there twice' : ' are already yours, so each will be there twice');
+}
+
+/** A client's vendors made ours - no client - as your own company's client record has none of its own. How many; $twice - those now there twice (vendorsNamedAsOurs()). */
+function vendorsMoveToOurs($client_id, &$twice = null) {
     global $mysqli;
     $client_id = intval($client_id);
+    $twice = [];
     if (!$client_id) {
         return 0;
     }
+    $twice = vendorsNamedAsOurs([$client_id])[$client_id] ?? [];
     mysqli_query($mysqli, "UPDATE vendors SET vendor_client_id = 0 WHERE vendor_client_id = $client_id");
     return max(0, mysqli_affected_rows($mysqli));
 }

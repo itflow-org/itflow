@@ -173,9 +173,9 @@ if (isset($_POST['edit_company'])) {
             $lines[] = "$unbilled " . ($unbilled === 1 ? 'ticket' : 'tickets') . ' on it not billable any more';
         }
         // Its vendors are ours now - one list (functions/vendor.php)
-        $moved = vendorsMoveToOurs($internal_client_id);
+        $moved = vendorsMoveToOurs($internal_client_id, $twice);
         if ($moved) {
-            $lines[] = "$moved " . ($moved === 1 ? 'vendor' : 'vendors') . ' on it your own now';
+            $lines[] = "$moved " . ($moved === 1 ? 'vendor' : 'vendors') . ' on it your own now' . ($twice ? ' - ' . vendorsTwiceText($twice, true) : '');
         }
     }
     settingsSaid('company', $lines);

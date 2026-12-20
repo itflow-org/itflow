@@ -2,6 +2,9 @@
 
 // Variable assignment from POST (or: blank/from DB is updating)
 
+// The vendor being changed - none on a create
+$vendor_row = $vendor_row ?? null;
+
 if (isset($_POST['vendor_name'])) {
     $name = escapeSql($_POST['vendor_name']);
 } elseif ($vendor_row) {

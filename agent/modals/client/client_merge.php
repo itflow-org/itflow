@@ -44,8 +44,9 @@ ob_start();
                 <select class="form-select select2" name="into_client_id" required>
                     <option value="">- The client to keep -</option>
                     <?php
+                    // Your own company's client record isn't merged into a lead - the one kept becomes your own, and a lead isn't a client yet
                     $sql = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients
-                        WHERE client_id != $client_id AND client_archived_at IS NULL " . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");
+                        WHERE client_id != $client_id AND client_archived_at IS NULL " . (clientIsOwn($client_id) ? 'AND client_lead = 0 ' : '') . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");
                     while ($row = mysqli_fetch_assoc($sql)) { ?>
                         <option value="<?= intval($row['client_id']) ?>"<?= selectOptionClient($row['client_id'], $row['client_name'], $row['client_abbreviation']) ?>><?= escapeHtml($row['client_name']) ?></option>
                     <?php } ?>
