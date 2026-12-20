@@ -42,13 +42,14 @@ if (isset($_GET['stripe_create_pi'])) {
         exit(json_encode(['error' => 'This invoice is paid, or no longer open for payment']));
     }
 
+    // The prefix, currency and name as they are - they go to Stripe, not onto a page
     $row = mysqli_fetch_assoc($invoice_sql);
-    $invoice_prefix = escapeHtml($row['invoice_prefix']);
+    $invoice_prefix = (string) $row['invoice_prefix'];
     $invoice_number = intval($row['invoice_number']);
     $invoice_amount = floatval($row['invoice_amount']);
-    $invoice_currency_code = escapeHtml($row['invoice_currency_code']);
+    $invoice_currency_code = (string) $row['invoice_currency_code'];
     $client_id = intval($row['client_id']);
-    $client_name = escapeHtml($row['client_name']);
+    $client_name = (string) $row['client_name'];
 
     // Add up all the payments for the invoice and get the total amount paid to the invoice
     $sql_amount_paid = mysqli_query($mysqli, "SELECT SUM(payment_amount) AS amount_paid FROM payments WHERE payment_invoice_id = $invoice_id");

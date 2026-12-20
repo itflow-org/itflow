@@ -320,7 +320,7 @@ if (isset($_GET['delete_contact_note'])) {
 
     logAudit("Contact", "Edit", "$session_name deleted $contact_note_type note for $contact_name", $client_id, $contact_id);
 
-    flashAlert("Note <strong>$contact_note_type</strong> deleted", 'error');
+    flashAlert("Note <strong>" . escapeHtml(stripslashes($contact_note_type)) . "</strong> deleted", 'error');
 
     redirect();
 

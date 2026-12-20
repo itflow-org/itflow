@@ -1357,11 +1357,12 @@ if (isset($_POST['create_stripe_customer'])) {
 
             // Create new customer in Stripe
             $customer = $stripe->customers->create([
+                // The contact's email and name as they are - $session_contact_email and $session_contact_name are escaped for queries
                 'name' => $session_client_name,
-                'email' => $session_contact_email,
+                'email' => (string) $contact['contact_email'],
                 'metadata' => [
                     'itflow_client_id' => $session_client_id,
-                    'consent_by' => $session_contact_name
+                    'consent_by' => (string) $contact['contact_name']
                 ]
             ]);
 

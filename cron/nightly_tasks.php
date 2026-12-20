@@ -856,17 +856,20 @@ while ($config_module_enable_accounting && $row = mysqli_fetch_assoc($sql_recurr
                 // The card fee, when the client pays it (functions/billing_pay.php) - it goes on the invoice once the charge goes through
                 $balance_cents = (int) round($balance_to_pay * 100);
                 $fee_cents = billingCardFeeCents($balance_cents, billingCardFeeFor($client_id));
+                // The client and the invoice number as they are, for Stripe - $client_name and $invoice_prefix are escaped for the queries
+                $pi_client_name = (string) $row['client_name'];
+                $pi_invoice_number = $row['invoice_prefix'] . $invoice_number;
                 $pi_metadata = [
                     'itflow_client_id' => $client_id,
-                    'itflow_client_name' => $client_name,
-                    'itflow_invoice_number' => $invoice_prefix . $invoice_number,
+                    'itflow_client_name' => $pi_client_name,
+                    'itflow_invoice_number' => $pi_invoice_number,
                     'itflow_invoice_id' => $invoice_id,
                 ];
                 if ($fee_cents > 0) {
                     $pi_metadata['itflow_fees'] = "$invoice_id:$fee_cents";
                 }
-                $pi_description = "ITFlow: $client_name payment of $recurring_payment_currency_code " . number_format(($balance_cents + $fee_cents) / 100, 2, '.', '')
-                    . ($fee_cents > 0 ? ' (with a ' . number_format($fee_cents / 100, 2, '.', '') . ' card fee)' : '') . " for $invoice_prefix$invoice_number";
+                $pi_description = "ITFlow: $pi_client_name payment of $recurring_payment_currency_code " . number_format(($balance_cents + $fee_cents) / 100, 2, '.', '')
+                    . ($fee_cents > 0 ? ' (with a ' . number_format($fee_cents / 100, 2, '.', '') . ' card fee)' : '') . " for $pi_invoice_number";
 
                 try {
                     $payment_intent = $stripe->paymentIntents->create([

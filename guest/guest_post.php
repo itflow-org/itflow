@@ -360,8 +360,9 @@ if (isset($_POST['create_stripe_customer'])) {
 
     $invoice_url_key = escapeSql($_POST['url_key']);
     $invoice_id      = intval($_POST['invoice_id']);
-    $name = escapeSql($_POST['name']);
-    $email = escapeSql($_POST['email']);
+    // As typed - they go to Stripe and the audit log, not into a query
+    $name = is_string($_POST['name'] ?? null) ? trim($_POST['name']) : '';
+    $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
 
     // Query invoice details
     $sql = mysqli_query(
@@ -387,7 +388,8 @@ if (isset($_POST['create_stripe_customer'])) {
     $invoice_prefix        = escapeHtml($row['invoice_prefix']);
     $invoice_number        = intval($row['invoice_number']);
     $client_id             = intval($row['client_id']);
-    $client_name           = escapeHtml($row['client_name']);
+    // As it is - it goes to Stripe and the logs, not onto a page
+    $client_name           = (string) $row['client_name'];
 
     // Get Stripe provider config
     $stripe_provider_result = mysqli_query($mysqli, "
@@ -457,8 +459,7 @@ if (isset($_POST['create_stripe_customer'])) {
 
             error_log("Stripe error while creating customer for $client_name: $error");
 
-            // logApp() takes plain text - the name as it is, not as it is shown
-            logApp("Stripe", "error", "Failed to create Stripe customer for " . html_entity_decode($client_name, ENT_QUOTES, 'UTF-8') . ": $error");
+            logApp("Stripe", "error", "Failed to create Stripe customer for $client_name: $error");
 
             flashAlert("Card payments could not be set up just now - try again", 'error');
 

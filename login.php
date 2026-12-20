@@ -293,7 +293,8 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
         $email_raw = trim((string) ($_POST['email'] ?? ''));
         $password = $_POST['password'] ?? '';
 
-        if (empty($email) || empty($password) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        // The address as typed is what's checked - escaped, one with an apostrophe (o'brien@) never passed
+        if (empty($email) || empty($password) || !filter_var($email_raw, FILTER_VALIDATE_EMAIL)) {
             header("HTTP/1.1 401 Unauthorized");
             $response = "
               <div class='alert alert-danger'>
@@ -472,7 +473,7 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                     // Straight back from a provider - stash who it can be, as for a password; the vault stays locked
                     if ($is_provider_step) {
                         $_SESSION['pending_dual_login'] = [
-                            'email'            => $email,
+                            'email'            => $email_raw,
                             'agent_user_id'    => intval($agentRow['user_id']),
                             'client_user_id'   => intval($clientRow['contact_user_id'] ?? 0) ?: intval($clientRow['user_id'] ?? 0),
                             'agent_vault'      => false,
@@ -494,7 +495,7 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                         $agent_vault = vaultSignIn(intval($agentRow['user_id']), $agentRow['user_specific_encryption_ciphertext'] ?? null, $password);
 
                         $_SESSION['pending_dual_login'] = [
-                            'email'            => $email,
+                            'email'            => $email_raw,
                             'agent_user_id'    => intval($agentRow['user_id']),
                             'client_user_id'   => intval($clientRow['contact_user_id'] ?? 0) ?: intval($clientRow['user_id'] ?? 0),
                             'agent_vault'      => $agent_vault,
@@ -738,7 +739,7 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                         }
 
                         $_SESSION['pending_mfa_login'] = [
-                            'email'            => $user_email,
+                            'email'            => (string) $selectedRow['user_email'],
                             'agent_user_id'    => $user_id,
                             'agent_vault'      => $agent_vault,
                             'via_imap'         => $via_imap,
@@ -861,7 +862,7 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                             $pending_mfa_token = ($is_mfa_step && !empty($pending_mfa['token'])) ? (string) $pending_mfa['token'] : bin2hex(random_bytes(32));
                             $_SESSION['pending_mfa_login'] = [
                                 'type'           => 'client',
-                                'email'          => $user_email,
+                                'email'          => (string) $selectedRow['user_email'],
                                 'client_user_id' => $user_id,
                                 'via_imap'       => $via_imap,
                                 'token'          => $pending_mfa_token,
@@ -1027,7 +1028,7 @@ $show_login_form = (!$show_role_choice && !$show_mfa_form);
                         <input type="email" class="form-control"
                             placeholder="Email"
                             name="email"
-                            value="<?= htmlspecialchars($email ?? '', ENT_QUOTES) ?>"
+                            value="<?= htmlspecialchars($email_raw ?? '', ENT_QUOTES) ?>"
                             <?= $config_login_passkeys === 1 ? 'autocomplete="username webauthn"' : 'autocomplete="username"' ?>
                             required autofocus
                         >

@@ -505,7 +505,7 @@ if (isset($_GET['delete_asset_note'])) {
 
     logAudit("Asset", "Edit", "$session_name deleted $asset_note_type note for $asset_name", $client_id, $asset_id);
 
-    flashAlert("Note <strong>$asset_note_type</strong> deleted", 'error');
+    flashAlert("Note <strong>" . escapeHtml(stripslashes($asset_note_type)) . "</strong> deleted", 'error');
 
     redirect();
 

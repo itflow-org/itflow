@@ -83,7 +83,7 @@ if (isset($_POST['client_onboarding_company'])) {
     $type = escapeSql(mb_substr(trim((string) ($_POST['type'] ?? '')), 0, 200));
     $website = escapeSql(preg_replace('#^https?://#i', '', mb_substr(trim((string) ($_POST['website'] ?? '')), 0, 200)));
     $abbreviation = strtoupper(mb_substr(trim((string) ($_POST['abbreviation'] ?? '')), 0, 6));
-    $abbreviation = escapeSql($abbreviation !== '' ? $abbreviation : shortenClientName($name_sql));
+    $abbreviation = escapeSql($abbreviation !== '' ? $abbreviation : shortenClientName($name));
     $notes = escapeSql(trim((string) ($_POST['notes'] ?? '')));
     // A referral typed in that isn't one yet is made one; one that is takes its own spelling
     $referral = escapeSql(categoryEnsure('Referral', $_POST['referral'] ?? ''));
