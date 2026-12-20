@@ -457,7 +457,8 @@ if (isset($_POST['create_stripe_customer'])) {
 
             error_log("Stripe error while creating customer for $client_name: $error");
 
-            logApp("Stripe", "error", "Failed to create Stripe customer for $client_name: $error");
+            // logApp() takes plain text - the name as it is, not as it is shown
+            logApp("Stripe", "error", "Failed to create Stripe customer for " . html_entity_decode($client_name, ENT_QUOTES, 'UTF-8') . ": $error");
 
             flashAlert("Card payments could not be set up just now - try again", 'error');
 

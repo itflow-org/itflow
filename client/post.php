@@ -1243,7 +1243,7 @@ if (isset($_POST['portal_pay'])) {
 
     $booked = billingStripeBook($charge['pi'], $session_client_id, ['name' => $contact_name, 'how' => 'Saved card', 'via' => 'in the client portal']);
     if (!$booked['ok']) {
-        $pi_id = escapeSql((string) $charge['pi']->id);
+        $pi_id = (string) $charge['pi']->id;
         logApp("Stripe", "error", "Saved card payment $pi_id for client $session_client_id went through but could not be booked: " . $booked['error']);
         appNotify("Invoice Payment", "A card payment of " . escapeSql(billingMoney($selection['charge'], $selection['currency'])) . " from " . escapeSql($session_client_name) . " went through in the client portal but could not be recorded - $pi_id", "/agent/invoices.php?client_id=$session_client_id", $session_client_id);
         flashAlert('Your card was charged, but we could not record the payment here - we have been told and will put it right', 'error');
@@ -1653,7 +1653,8 @@ if (isset($_GET['delete_saved_payment'])) {
         redirect("saved_payment_methods.php");
     }
 
-    $payment_method_id = escapeSql($saved_payment['saved_payment_provider_method']);
+    // As Stripe has it - it goes to Stripe and the logs, not into a query
+    $payment_method_id = (string) $saved_payment['saved_payment_provider_method'];
 
     $saved_payment_id = intval($saved_payment['saved_payment_id']);
     $saved_payment_description = escapeHtml($saved_payment['saved_payment_description']);

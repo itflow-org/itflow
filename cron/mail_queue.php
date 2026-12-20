@@ -458,7 +458,7 @@ function sendQueueEmail(array $mailer, string $from_email, string $from_name, st
         // went, and the rest of the run too
         if ($return_path !== '' && stripos($e->getMessage(), 'from address failed') !== false) {
             mailQueueReturnPathRefused(true);
-            logApp("Cron-Mail-Queue", "Warning", "The mail server turned away " . escapeSql($return_path) . " as the envelope sender, so bounces of email to many go to " . escapeSql($from_email) . " this run: " . escapeSql($e->getMessage()));
+            logApp("Cron-Mail-Queue", "Warning", "The mail server turned away $return_path as the envelope sender, so bounces of email to many go to $from_email this run: " . $e->getMessage());
             return sendQueueEmail($mailer, $from_email, $from_name, $to_email, $to_name, $subject, $html_body, $ics_str, $attachments_json, $cc_json, $headers_json, '');
         }
         // PHPMailer names the step that failed ("data not accepted"); the mail server's reply says why - keep it with the email
@@ -531,8 +531,9 @@ while ($sql_queue && ($rowq = mysqli_fetch_assoc($sql_queue))) {
     $was = (int) $rowq['email_status'];
     $attempts = (int) $rowq['email_attempts'] + 1;
     $email_recipient = (string) $rowq['email_recipient'];
-    $email_recipient_logging = escapeSql($email_recipient);
-    $email_subject_logging = escapeSql($rowq['email_subject']);
+    // For the app log, as they are - logApp() takes plain text and escapes it itself
+    $email_recipient_logging = (string) $email_recipient;
+    $email_subject_logging = (string) $rowq['email_subject'];
 
     // Claim the row - the conditional UPDATE is the lock. If another run already took this email, skip it rather than
     // sending the client a second copy
@@ -547,7 +548,7 @@ while ($sql_queue && ($rowq = mysqli_fetch_assoc($sql_queue))) {
         : (!filter_var($email_recipient, FILTER_VALIDATE_EMAIL) ? "The address it is to isn't an email address" : '');
     if ($not_one !== '') {
         mysqli_query($mysqli, "UPDATE email_queue SET email_status = 2, email_attempts = 99, email_failed_at = NOW()" . mailQueueErrorSql($not_one) . " WHERE email_id = $email_id");
-        logApp("Cron-Mail-Queue", "Error", "Didn't send email #$email_id to $email_recipient_logging - " . escapeSql($not_one) . ". Subject: $email_subject_logging");
+        logApp("Cron-Mail-Queue", "Error", "Didn't send email #$email_id to $email_recipient_logging - $not_one. Subject: $email_subject_logging");
         $run['gave_up']++;
         $run['last_error'] = $not_one;
         continue;
@@ -557,7 +558,7 @@ while ($sql_queue && ($rowq = mysqli_fetch_assoc($sql_queue))) {
     $domain_problem = $no_mx_check ? '' : mailQueueDomainProblem($email_recipient);
     if ($domain_problem !== '') {
         mysqli_query($mysqli, "UPDATE email_queue SET email_status = 2, email_failed_at = NOW(), email_attempts = $attempts" . mailQueueErrorSql($domain_problem) . " WHERE email_id = $email_id");
-        logApp("Cron-Mail-Queue", "Error", "Failed to send email #$email_id to $email_recipient_logging - " . escapeSql($domain_problem) . ". Subject: $email_subject_logging");
+        logApp("Cron-Mail-Queue", "Error", "Failed to send email #$email_id to $email_recipient_logging - $domain_problem. Subject: $email_subject_logging");
         $run['last_error'] = $domain_problem;
         $attempts >= MAIL_QUEUE_TRIES ? $run['gave_up']++ : $run['again']++;
         continue;
@@ -581,7 +582,7 @@ while ($sql_queue && ($rowq = mysqli_fetch_assoc($sql_queue))) {
     } catch (\Throwable $e) {
         // Anything else that stopped this one email - tried again after a wait (MAIL_QUEUE_RETRY_AFTER), unless that was its last try
         mysqli_query($mysqli, "UPDATE email_queue SET email_status = 2, email_failed_at = NOW(), email_attempts = $attempts" . mailQueueErrorSql($e->getMessage()) . " WHERE email_id = $email_id");
-        logApp("Cron-Mail-Queue", "Error", "Failed to send email #$email_id to $email_recipient_logging regarding $email_subject_logging. " . escapeSql(mb_substr("Mailer Error: " . $e->getMessage(), 0, 300)));
+        logApp("Cron-Mail-Queue", "Error", "Failed to send email #$email_id to $email_recipient_logging regarding $email_subject_logging. " . mb_substr("Mailer Error: " . $e->getMessage(), 0, 300));
         $run['last_error'] = $e->getMessage();
         if ($attempts >= MAIL_QUEUE_TRIES) {
             $run['gave_up']++;
@@ -623,7 +624,7 @@ while ($sql_queue && ($rowq = mysqli_fetch_assoc($sql_queue))) {
         // Everyone turned away for good - not tried again. About the addresses, not the server
         $temporary_in_a_row = 0;
         mysqli_query($mysqli, "UPDATE email_queue SET email_status = 2, email_failed_at = NOW(), email_attempts = 99" . mailQueueErrorSql('Turned away for good - ' . mailQueueRefusedText($result['refused'])) . " WHERE email_id = $email_id");
-        logApp("Cron-Mail-Queue", "Error", "The mail server turned away email #$email_id for good - " . escapeSql(mailQueueRefusedText($result['refused'])));
+        logApp("Cron-Mail-Queue", "Error", "The mail server turned away email #$email_id for good - " . mailQueueRefusedText($result['refused']));
         $run['turned_away']++;
     } else {
         // Turned away for now - tried again after a wait. Two in a row is the server - a relay that won't send for ITFlow, a quota -
