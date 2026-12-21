@@ -311,12 +311,12 @@ function serviceAttentionSql($alias = 'services') {
         OR " . implode("\n        OR ", $archived) . ")";
 }
 
-/** SQL for ticketRows(): the tickets raised about a service, and those on any of its assets. */
+/** SQL for ticketRows(): the tickets raised about a service, and those on any of its assets - one union, as ticketAssetSql(). */
 function serviceTicketsSql($service_id) {
     $service_id = intval($service_id);
-    return "tickets.ticket_id IN (SELECT st.ticket_id FROM service_tickets st WHERE st.service_id = $service_id)
-        OR tickets.ticket_asset_id IN (SELECT sa.asset_id FROM service_assets sa WHERE sa.service_id = $service_id)
-        OR tickets.ticket_id IN (SELECT ta.ticket_id FROM ticket_assets ta JOIN service_assets sa ON sa.asset_id = ta.asset_id WHERE sa.service_id = $service_id)";
+    return "tickets.ticket_id IN (SELECT ticket_id FROM (SELECT st.ticket_id FROM service_tickets st WHERE st.service_id = $service_id
+        UNION SELECT tk.ticket_id FROM service_assets sa JOIN tickets tk ON tk.ticket_asset_id = sa.asset_id WHERE sa.service_id = $service_id
+        UNION SELECT ta.ticket_id FROM ticket_assets ta JOIN service_assets sa ON sa.asset_id = ta.asset_id WHERE sa.service_id = $service_id) AS service_ticket_ids)";
 }
 
 /**

@@ -361,6 +361,25 @@ function healthPhpChecks() {
         ? healthItem('zip extension', 'ok', 'Installed')
         : healthItem('zip extension', 'warning', 'Not installed', 'Backups and client exports are zip files - <code>apt install php-zip</code>.');
 
+    // OPcache keeps ITFlow's code compiled between pages - its figures can't be read where opcache.restrict_api shuts them away
+    $opcache = function_exists('opcache_get_status') ? @opcache_get_status(false) : false;
+    $compiles = 'Every page compiles ITFlow\'s code again, many times the work of running it - ';
+    if (!extension_loaded('Zend OPcache')) {
+        $items[] = healthItem('OPcache', 'warning', 'Not installed', $compiles . '<code>apt install php-opcache</code> on Debian and Ubuntu, then restart the web server.');
+    } elseif (!ini_get('opcache.enable') || ($opcache && empty($opcache['opcache_enabled']))) {
+        $items[] = healthItem('OPcache', 'warning', 'Off', $compiles . 'set <code>opcache.enable = 1</code> in php.ini and restart the web server.');
+    } elseif (!$opcache) {
+        $items[] = healthItem('OPcache', 'ok', 'On');
+    } elseif (!empty($opcache['cache_full'])) {
+        $items[] = healthItem('OPcache', 'warning', 'Full - ' . formatBytes(intval(ini_get('opcache.memory_consumption')) * 1048576, 0),
+            'Code that doesn\'t fit is compiled again for every page - set <code>opcache.memory_consumption = 256</code> in php.ini and restart the web server.');
+    } elseif (($opcache['interned_strings_usage']['free_memory'] ?? 1) < ($opcache['interned_strings_usage']['buffer_size'] ?? 0) / 20) {
+        $items[] = healthItem('OPcache', 'info', 'On - its strings buffer is full', 'The strings in ITFlow\'s code that don\'t fit are kept again with each file, taking more memory - set <code>opcache.interned_strings_buffer = 32</code> in php.ini and restart the web server.');
+    } else {
+        $memory = $opcache['memory_usage'] ?? [];
+        $items[] = healthItem('OPcache', 'ok', 'On - ' . formatBytes($memory['used_memory'] ?? 0, 0) . ' of ' . formatBytes(($memory['used_memory'] ?? 0) + ($memory['free_memory'] ?? 0) + ($memory['wasted_memory'] ?? 0), 0) . ' used');
+    }
+
     $bytes = function ($value) {
         return function_exists('backupParseIniBytes') ? backupParseIniBytes($value) : intval($value);
     };

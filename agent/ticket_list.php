@@ -50,7 +50,7 @@ if (!isset($sort_sql[$sort])) {
 }
 
 $sql = mysqli_query($mysqli,
-    "SELECT SQL_CALC_FOUND_ROWS $ticket_select_columns
+    "SELECT $ticket_select_columns
     FROM tickets
     $ticket_joins
     $ticket_where
@@ -58,7 +58,8 @@ $sql = mysqli_query($mysqli,
     LIMIT $record_from, $record_to"
 );
 
-$num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
+// The pill's count is this view's - so the page alone is read, not every ticket in it (tickets.php)
+$num_rows = [$counts[$show]];
 
 // The page first, then the last reply and the tasks for all of it in two queries
 $tickets = [];

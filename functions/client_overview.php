@@ -565,7 +565,9 @@ function clientOverviewSharedItems($client_id) {
  * The latest changes for this client from the audit log - the ones this
  * agent's role may see (auditLogRoleSql()). Views (opening a credential, a
  * page) are left out - they would push every change off the card - and stay
- * in the client's Audit Log.
+ * in the client's Audit Log. Newest first by when, which the log_client_id
+ * index has in order - by log_id alone, a client with few changes had the
+ * whole log read back for them.
  */
 function clientOverviewActivity($client_id, $limit = 6) {
     global $mysqli;
@@ -574,7 +576,7 @@ function clientOverviewActivity($client_id, $limit = 6) {
     $sql = mysqli_query($mysqli, "SELECT log_created_at, log_description, user_name FROM logs
         LEFT JOIN users ON log_user_id = user_id
         WHERE log_client_id = $client_id AND log_action != 'View' AND " . auditLogRoleSql() . "
-        ORDER BY log_id DESC
+        ORDER BY log_created_at DESC, log_id DESC
         LIMIT " . intval($limit));
 
     $items = [];

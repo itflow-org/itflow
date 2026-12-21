@@ -1896,17 +1896,24 @@ function ticketRows($where, $limit = 0) {
     return $rows;
 }
 
-/** The SQL for "tickets about this asset" - its primary asset or one of its others. */
+/*
+ * The SQL for "tickets about this asset" - its primary asset or one of its others. Their ids come from a union inside
+ * the IN, each half on its own index: "ticket_asset_id = X OR ticket_id IN (...)" reads every ticket.
+ */
 function ticketAssetSql($asset_id) {
     $asset_id = intval($asset_id);
-    return "tickets.ticket_asset_id = $asset_id OR tickets.ticket_id IN (SELECT ticket_assets.ticket_id FROM ticket_assets WHERE ticket_assets.asset_id = $asset_id)";
+    return "tickets.ticket_id IN (SELECT ticket_id FROM (SELECT ticket_id FROM tickets WHERE ticket_asset_id = $asset_id
+        UNION SELECT ticket_id FROM ticket_assets WHERE asset_id = $asset_id) AS asset_ticket_ids)";
 }
 
-/** The SQL for "tickets about this person" - the contact on it, or one of the people linked to it (functions/ticket_link.php). */
+/** The SQL for "tickets about this person" - the contact on it, or one of the people linked to it (functions/ticket_link.php) - as ticketAssetSql(). */
 function ticketContactSql($contact_id) {
     $contact_id = intval($contact_id);
-    return "tickets.ticket_contact_id = $contact_id"
-        . (ticketPeopleReady() ? " OR tickets.ticket_id IN (SELECT ticket_contacts.ticket_id FROM ticket_contacts WHERE ticket_contacts.contact_id = $contact_id)" : '');
+    if (!ticketPeopleReady()) {
+        return "tickets.ticket_contact_id = $contact_id";
+    }
+    return "tickets.ticket_id IN (SELECT ticket_id FROM (SELECT ticket_id FROM tickets WHERE ticket_contact_id = $contact_id
+        UNION SELECT ticket_id FROM ticket_contacts WHERE contact_id = $contact_id) AS contact_ticket_ids)";
 }
 
 /** How many tickets match, and how many of those are open - [all, open]. */

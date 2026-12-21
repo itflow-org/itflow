@@ -274,15 +274,27 @@ $ticket_joins =
 
 $ticket_where = "WHERE {$shows[$show]['where']} $filters";
 
-// How many behind each pill - one pass over everything the filters leave
+/*
+ * How many behind each pill - and behind the list's pages (ticket_list.php). Every pill but Closed and All is within
+ * $base_sql, so those are counted in one pass over the open tickets the filters leave - Needs reply and Waiting look
+ * at each one's replies - and Closed and All in another, over everything. That one joins only when a filter reads a
+ * joined table (the search, the SLA filters): with the joins, every ticket is read whole rather than off an index.
+ */
+$open_shows = array_diff_key($shows, ['closed' => 1, 'all' => 1]);
 $count_sql = [];
-foreach ($shows as $key => $s) {
+foreach ($open_shows as $s) {
     $count_sql[] = "COALESCE(SUM({$s['where']}), 0)";
 }
-$row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT " . implode(', ', $count_sql) . " FROM tickets $ticket_joins WHERE 1 = 1 $filters"));
+$row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT " . implode(', ', $count_sql) . " FROM tickets $ticket_joins WHERE $base_sql $filters"));
 $counts = [];
-foreach (array_keys($shows) as $i => $key) {
+foreach (array_keys($open_shows) as $i => $key) {
     $counts[$key] = intval($row[$i]);
+}
+if (isset($shows['all'])) {
+    $count_joins = $q !== '' || $sla_filter !== '' ? $ticket_joins : '';
+    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*), COALESCE(SUM({$shows['closed']['where']}), 0) FROM tickets $count_joins WHERE 1 = 1 $filters"));
+    $counts['closed'] = intval($row[1]);
+    $counts['all'] = intval($row[0]);
 }
 
 

@@ -5487,7 +5487,8 @@ CREATE TABLE `ticket_replies` (
   PRIMARY KEY (`ticket_reply_id`),
   KEY `ticket_reply_ticket_id` (`ticket_reply_ticket_id`,`ticket_reply_archived_at`),
   KEY `ticket_reply_by` (`ticket_reply_by`,`ticket_reply_created_at`),
-  KEY `ticket_reply_work_start` (`ticket_reply_work_start`)
+  KEY `ticket_reply_work_start` (`ticket_reply_work_start`),
+  KEY `ticket_reply_created_at` (`ticket_reply_created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -5742,7 +5743,13 @@ CREATE TABLE `tickets` (
   KEY `ticket_created_at` (`ticket_created_at`),
   KEY `ticket_billable` (`ticket_billable`,`ticket_invoice_id`,`ticket_status`,`ticket_client_id`,`ticket_archived_at`),
   KEY `ticket_invoice_id` (`ticket_invoice_id`),
-  KEY `ticket_vendor_waiting_at` (`ticket_vendor_waiting_at`)
+  KEY `ticket_vendor_waiting_at` (`ticket_vendor_waiting_at`),
+  KEY `ticket_asset_id` (`ticket_asset_id`),
+  KEY `ticket_contact_id` (`ticket_contact_id`),
+  KEY `ticket_location_id` (`ticket_location_id`),
+  KEY `ticket_quote_id` (`ticket_quote_id`),
+  KEY `ticket_category` (`ticket_category`),
+  KEY `ticket_prefix` (`ticket_prefix`,`ticket_number`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

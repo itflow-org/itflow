@@ -749,13 +749,15 @@ function mailQueueSummary() {
     if ($summary !== null) {
         return $summary;
     }
+    // Waiting and failed email alone, on the email_status index - the sent email it keeps is nearly all of the queue
     $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT
             COALESCE(SUM(email_status = 0 AND email_queued_at <= NOW()), 0),
             COALESCE(SUM(" . mailQueueRetryingSql() . "), 0),
             COALESCE(SUM(" . mailQueueFailedSql() . " AND email_failed_at >= NOW() - INTERVAL 1 DAY), 0),
-            COALESCE(SUM(" . mailQueueFailedSql() . " AND email_failed_at >= NOW() - INTERVAL 7 DAY), 0),
-            MAX(CASE WHEN email_status = 3 THEN email_sent_at END)
-        FROM email_queue WHERE email_queued_at >= NOW() - INTERVAL " . MAIL_QUEUE_KEEP_DAYS . " DAY"));
-    $summary = ['waiting' => intval($row[0] ?? 0), 'retrying' => intval($row[1] ?? 0), 'failed_day' => intval($row[2] ?? 0), 'failed_week' => intval($row[3] ?? 0), 'last_sent' => $row[4] ?? null];
+            COALESCE(SUM(" . mailQueueFailedSql() . " AND email_failed_at >= NOW() - INTERVAL 7 DAY), 0)
+        FROM email_queue WHERE email_status IN (0, 2) AND email_queued_at >= NOW() - INTERVAL " . MAIL_QUEUE_KEEP_DAYS . " DAY"));
+    // When the most recently queued email that has gone out was sent - the same index, read backwards
+    $sent = mysqli_fetch_row(mysqli_query($mysqli, "SELECT email_sent_at FROM email_queue WHERE email_status = 3 ORDER BY email_queued_at DESC LIMIT 1"));
+    $summary = ['waiting' => intval($row[0] ?? 0), 'retrying' => intval($row[1] ?? 0), 'failed_day' => intval($row[2] ?? 0), 'failed_week' => intval($row[3] ?? 0), 'last_sent' => $sent[0] ?? null];
     return $summary;
 }
