@@ -1,10 +1,10 @@
 <?php
 
 /*
- * Your account > Security - your password, multi-factor authentication, your
- * passkeys, and the browsers that skip your MFA code. Changing the password,
- * turning MFA off and adding a passkey take your current password; you are
- * emailed each time.
+ * Your account > Security - your password, multi-factor authentication with
+ * your security keys, your passkeys, and the browsers that skip your MFA code.
+ * Changing the password, turning MFA off and adding a passkey or a security key
+ * take your current password; you are emailed each time.
  */
 
 require_once "includes/inc_all_user.php";
@@ -17,7 +17,33 @@ $remember_days = max(1, intval($config_login_remember_me_expire));
 // Passkeys, once the database has them (functions/passkey.php)
 $passkeys_ready = passkeysReady();
 $passkeys_on = $passkeys_ready && passkeysOn();
-$passkeys = $passkeys_ready ? passkeyList($session_user_id) : [];
+$passkeys = [];
+// Security keys, tapped after the password in place of the code - with MFA on
+$security_keys = [];
+$security_keys_on = $has_mfa && securityKeysOn();
+foreach ($passkeys_ready ? passkeyList($session_user_id) : [] as $passkey) {
+    if (passkeyWord($passkey) === 'passkey') {
+        $passkeys[] = $passkey;
+    } else {
+        $security_keys[] = $passkey;
+    }
+}
+
+/** A passkey or security key in its card, with Rename and Remove. */
+function securityPasskeyRow(array $passkey) {
+    $word = passkeyWord($passkey);
+    $passkey_id = intval($passkey['passkey_id']); ?>
+    <li class="list-group-item d-flex align-items-center gap-3">
+        <i class="fas fa-fw <?= $word === 'passkey' ? 'fa-fingerprint' : 'fa-key' ?> fa-lg text-body-secondary"></i>
+        <div class="flex-grow-1 min-w-0">
+            <div class="text-truncate"><?= escapeHtml($passkey['passkey_name']) ?></div>
+            <div class="small text-body-secondary"><?= passkeyMetaHtml($passkey, $word === 'passkey') ?></div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/user_passkey_rename.php?id=<?= $passkey_id ?>">Rename</button>
+        <a class="btn btn-sm btn-outline-danger confirm-link" data-confirm-title="Remove this <?= $word ?>?" href="post.php?delete_your_passkey=<?= $passkey_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="It no longer signs you in">Remove</a>
+    </li>
+    <?php
+}
 
 ?>
 
@@ -77,7 +103,7 @@ $passkeys = $passkeys_ready ? passkeyList($session_user_id) : [];
                         <div class="fw-semibold"><?= $has_mfa ? 'On' : 'Off' ?><?= $forced ? ' <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1">Required by your administrator</span>' : '' ?></div>
                         <div class="small text-body-secondary">
                             <?php if ($has_mfa) { ?>
-                                Signing in takes your password and a code from your authenticator app.
+                                Signing in takes your password and a code from your authenticator app<?= $security_keys ? ', or a tap on your security key' : '' ?>.
                             <?php } else { ?>
                                 Signing in takes only your password. With MFA it also takes a code from an app on your phone - so a stolen password alone doesn't get anyone in.
                             <?php } ?>
@@ -95,11 +121,24 @@ $passkeys = $passkeys_ready ? passkeyList($session_user_id) : [];
                                 <input type="password" class="form-control" data-toggle="password" name="current_password" placeholder="To turn MFA off" autocomplete="current-password" required>
                                 <span class="input-group-text"><i class="fas fa-fw fa-eye"></i></span>
                             </div>
+                            <?php if ($security_keys) { ?>
+                                <div class="form-text mb-2">Your security keys are removed with it.</div>
+                            <?php } ?>
                             <button type="submit" name="disable_your_mfa" class="btn btn-danger btn-sm"><i class="fas fa-unlock me-2"></i>Turn MFA Off</button>
                         </form>
                     </div>
                 <?php } ?>
             </div>
+            <?php if ($security_keys_on) { ?>
+                <!-- Security keys - for the second step only -->
+                <ul class="list-group list-group-flush border-top">
+                    <?php array_map('securityPasskeyRow', $security_keys); ?>
+                    <li class="list-group-item d-flex align-items-center gap-3">
+                        <div class="flex-grow-1 small text-body-secondary"><?= $security_keys ? 'Add a second key as a spare.' : 'Have a hardware security key, such as a YubiKey? Tap it in place of the code.' ?></div>
+                        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#addSecurityKeyModal"><i class="fas fa-plus me-2"></i>Add a Security Key</button>
+                    </li>
+                </ul>
+            <?php } ?>
             <div class="card-footer">
                 <?php if (!$has_mfa) { ?>
                     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#enableMFAModal"><i class="fas fa-lock me-2"></i>Turn On MFA</button>
@@ -127,17 +166,7 @@ $passkeys = $passkeys_ready ? passkeyList($session_user_id) : [];
                 </div>
                 <?php if ($passkeys) { ?>
                     <ul class="list-group list-group-flush">
-                        <?php foreach ($passkeys as $passkey) { ?>
-                            <li class="list-group-item d-flex align-items-center gap-3">
-                                <i class="fas fa-fw fa-fingerprint fa-lg text-body-secondary"></i>
-                                <div class="flex-grow-1 min-w-0">
-                                    <div class="text-truncate"><?= escapeHtml($passkey['passkey_name']) ?></div>
-                                    <div class="small text-body-secondary"><?= passkeyMetaHtml($passkey) ?></div>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/user_passkey_rename.php?id=<?= intval($passkey['passkey_id']) ?>">Rename</button>
-                                <a class="btn btn-sm btn-outline-danger confirm-link" data-confirm-title="Remove this passkey?" href="post.php?delete_your_passkey=<?= intval($passkey['passkey_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="It no longer signs you in">Remove</a>
-                            </li>
-                        <?php } ?>
+                        <?php array_map('securityPasskeyRow', $passkeys); ?>
                     </ul>
                     <?php if (!$passkeys_on) { ?>
                         <div class="card-footer small text-body-secondary">Your administrator has turned passkeys off, so these don't sign you in for now.</div>
@@ -209,7 +238,10 @@ $passkeys = $passkeys_ready ? passkeyList($session_user_id) : [];
 } ?>
 
 <?php if ($passkeys_on) {
-    require_once "modals/user_passkey_modal.php"; ?>
+    require_once "modals/user_passkey_modal.php";
+    if ($security_keys_on) {
+        require_once "modals/user_security_key_modal.php";
+    } ?>
     <script src="<?= staticFileUrl('/js/passkey.js') ?>"></script>
 <?php } ?>
 

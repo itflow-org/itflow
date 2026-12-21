@@ -6087,6 +6087,7 @@ CREATE TABLE `user_passkeys` (
   `passkey_transports` varchar(100) NOT NULL DEFAULT '',
   `passkey_synced` tinyint(1) NOT NULL DEFAULT 0,
   `passkey_vault` varchar(255) NOT NULL DEFAULT '',
+  `passkey_second_step` tinyint(1) NOT NULL DEFAULT 0,
   `passkey_created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `passkey_used_at` datetime DEFAULT NULL,
   PRIMARY KEY (`passkey_id`),

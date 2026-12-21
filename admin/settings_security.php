@@ -29,7 +29,7 @@ echo settingsPageStart('security');
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('two-step', 'Two-step sign-in', 'An agent giving their code can have the browser remembered, and isn\'t asked for one in it again until this runs out.'
-                . ($passkeys_ready ? ' A passkey signs an agent or a client contact in with their fingerprint, face or PIN instead of their password, and counts as two-step sign-in. Each adds their own from their account, with their password. Passkeys are made for ' . escapeHtml($passkey_address) . ' - moving ITFlow to another address means adding them again.' : '')) ?>
+                . ($passkeys_ready ? ' A passkey signs an agent or a client contact in with their fingerprint, face or PIN instead of their password, and counts as two-step sign-in. Each adds their own from their account, with their password. An agent can add a hardware security key too, to tap after their password in place of their code. Both are made for ' . escapeHtml($passkey_address) . ' - moving ITFlow to another address means adding them again.' : '')) ?>
                 <?= settingsInput('config_login_remember_me_expire', intval($config_login_remember_me_expire), ['icon' => 'fa-clock', 'type' => 'number', 'min' => 1, 'max' => 365, 'required' => true,
                     'suffix' => 'days', 'help' => 'Each agent can see and forget their remembered browsers in their own Security settings.']) ?>
                 <?php if (moduleOn('portal')) { ?>

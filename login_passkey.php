@@ -8,6 +8,8 @@
  *                    the vault key to the passkey once the vault opens (passkeySealKeep()). Then {token}: the page posts it to
  *                    login.php (passkey_login), which signs them in its usual way, as it does
  *                    after a two-step code - a passkey counts as two-step sign-in.
+ *   action=second_step - what to ask the browser for as an agent's second step, after their password (login.php, which
+ *                    checks the answer itself) - a tap on their security key, or a passkey of theirs
  * Failures count towards the same lockout as passwords.
  */
 
@@ -73,6 +75,16 @@ $action = (string) ($_POST['action'] ?? '');
 
 if ($action === 'options') {
     echo json_encode(passkeySignInOptions());
+    exit;
+}
+
+if ($action === 'second_step') {
+    $pending = $_SESSION['pending_mfa_login'] ?? null;
+    $options = is_array($pending) && ($pending['type'] ?? 'agent') === 'agent' && securityKeysOn() ? passkeySecondStepOptions(intval($pending['agent_user_id'] ?? 0)) : null;
+    if (!$options) {
+        passkeyEndpointRefuse(401, 'Your sign in expired - sign in again.');
+    }
+    echo json_encode($options);
     exit;
 }
 

@@ -6,7 +6,7 @@ This file documents all notable changes made to ITFlow.
 
 ### Upgrading to 26.12.15
 
-Update from Maintenance > Update as usual - it has three database updates: 4.9.2 adds indexes to tickets and ticket replies, 4.9.3 widens the one on reply dates, and 4.9.4 clears what sent email older than 30 days said and gives the mail queue's space back. On a big install they take a few seconds.
+Update from Maintenance > Update as usual - it has four database updates: 4.9.2 adds indexes to tickets and ticket replies, 4.9.3 widens the one on reply dates, 4.9.4 clears what sent email older than 30 days said and gives the mail queue's space back, and 4.9.5 makes room for security keys. On a big install they take a few seconds.
 
 - On nginx, where ITFlow's .htaccess files aren't read, compression is the site's own: add `gzip on;` and `gzip_types text/plain text/css text/javascript application/javascript application/json image/svg+xml;` to its `server` block, as Install by hand now shows.
 - 26.12.14 moved the vendors on your own company's client record to your own, so one you had in both places is in **Ours** twice - and is when you update straight from 26.12.13 or earlier. Merge any you see: tick the two in **Vendors** and click **Bulk Action > Merge into One**.
@@ -40,6 +40,7 @@ Update from Maintenance > Update as usual - it has three database updates: 4.9.2
 - Import Statement: a charge with none of your vendors' names in it is looked up in your vendor templates, and the new vendor comes with the template's support details. A vendor whose name is two letters, such as HP, is matched when a line starts with it, where it was offered as a new vendor. AT&T Business was matched to any line with "business" in it - names with an & are matched whole now.
 - Passkeys can be renamed: **Rename** beside each under **Account > Security**, and for client contacts under **Your Account** in the client portal. It signs in as before - only what ITFlow calls it changes.
 - Adding a passkey on a security key with no PIN says so - set a PIN on it, then add it again - after one tap. In some browsers it took a second tap, then said only that the passkey could not be checked.
+- A hardware security key, such as a YubiKey, can be your second step: with multi-factor authentication on, click **Add a Security Key** under **Account > Security**. At sign in, type your password, then click **Use a Security Key** and tap it in place of the code. It needs no PIN, and as you typed your password your credentials open too. Your authenticator app's code still works, for when the key isn't to hand. A passkey you have can be used the same way. For agents, not the client portal.
 
 ### Developer Updates
 
@@ -77,6 +78,7 @@ Update from Maintenance > Update as usual - it has three database updates: 4.9.2
 - `expenseImportMatch()` uses `incomeImportNameWords()` and `incomeImportNameMatch()` for vendors and for templates (`expenseImportTemplates()`) - a template's line goes to our vendor made from it, or to a new one, `matched` = `template`. `incomeImportNameWords()` takes the shortest name to look for, and a name of two letters matches only as a line's first word. `expenseImportWords()` joins one or two letters either side of an & (AT&T is `att`), so what a merchant with one was remembered by is remembered again the next time it is picked.
 - `passkeyRename($user_id, $passkey_id, $name)` (functions/passkey.php) renames one of a user's own passkeys, for `rename_your_passkey` (agent/user/post/profile.php, agent/user/modals/user_passkey_rename.php) and `portal_passkey_rename` (client/post.php). Logged, with no email, as nothing about signing in changes.
 - js/passkey.js reads the user-verified flag from `getAuthenticatorData()` when a passkey is made, and stops there without it, before asking for its PRF secret. `passkeyRegister()` says the same (`PASSKEY_NEEDS_PIN`) for a browser that can't say.
+- Security keys (functions/passkey.php): database 4.9.5 adds `user_passkeys.passkey_second_step` - 1 for a key made with a tap alone (user verification discouraged, not discoverable, no PRF), which `passkeyVerify()` accepts only for the new `second_step` challenge, never for `sign_in` or `unlock`. `securityKeyCreateOptions()` and `passkeyRegister(..., $second_step)` make one, from the same `passkey_create_options` and `add_your_passkey` with `second_step`; `login_passkey.php`'s `second_step` action gives a pending sign-in the options for its own user's keys and passkeys, and `login.php` checks the answer with `passkeySecondStep()` in place of `current_code`, under the same per-account limit and `MFA Failed` log. MFA is still `users.user_token`: `passkeyCount()` and `passkeyCounts()` leave security keys out, and `userResetMfa()` removes them (`securityKeysForget()`). `passkeyDelete()` returns `[name, word]` and `passkeyRename()` a third item, the `passkeyWord()`. `securityKeysOn()` is false until the database has 4.9.5.
 
 ## [26.12.14]
 

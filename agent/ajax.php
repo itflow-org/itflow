@@ -23,11 +23,16 @@ if (isset($_POST['passkey_create_options'])) {
         http_response_code(403);
         exit(json_encode(['error' => 'Passkeys are turned off.']));
     }
-    [$password_ok, $password_message, $me] = passkeyPasswordCheck($session_user_id, (string) ($_POST['current_password'] ?? ''), 'add a passkey');
+    // A security key, for the second step after their password - there only while MFA is on
+    $second_step = !empty($_POST['second_step']);
+    if ($second_step && (!securityKeysOn() || trim((string) $session_token) === '')) {
+        exit(json_encode(['error' => 'Turn on multi-factor authentication first.']));
+    }
+    [$password_ok, $password_message, $me] = passkeyPasswordCheck($session_user_id, (string) ($_POST['current_password'] ?? ''), $second_step ? 'add a security key' : 'add a passkey');
     if (!$password_ok) {
         exit(json_encode(['error' => $password_message]));
     }
-    echo json_encode(passkeyCreateOptions($session_user_id, $me['user_email'], $me['user_name']));
+    echo json_encode($second_step ? securityKeyCreateOptions($session_user_id, $me['user_email'], $me['user_name']) : passkeyCreateOptions($session_user_id, $me['user_email'], $me['user_name']));
     exit;
 }
 

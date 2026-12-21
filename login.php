@@ -544,6 +544,8 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                     // Whether a code was typed at all - 000000 is a real code, which intval() makes 0
                     $code_given = trim((string) ($_POST['current_code'] ?? '')) !== '';
                     $current_code = $code_given ? intval($_POST['current_code']) : 0;
+                    // Or their security key, or a passkey, tapped in its place (js/passkey.js, login_passkey.php second_step)
+                    $key_given = $is_mfa_step && !empty($_POST['id']);
 
                     // Per-account limit on second factor attempts. The IP lockout at the
                     // top of this file can be spread across hosts, and anything reaching
@@ -552,7 +554,7 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                     // Only a request that passed the password check can add to this
                     // counter, so it cannot be used to lock another user out.
                     $mfa_locked = false;
-                    if ($code_given) {
+                    if ($code_given || $key_given) {
 
                         // This counter needs its own lock. The IP lock above does not
                         // serialize a burst spread across hosts, and a burst spread
@@ -605,6 +607,13 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                     if (!$mfa_locked && $code_given && TokenAuth6238::verify($token, $current_code, 1)) {
                         $mfa_is_complete = true;
                         $extended_log    = 'with MFA';
+                    }
+                    if (!$mfa_locked && $key_given) {
+                        [$key_used, $key_failed] = passkeySecondStep($user_id, $_POST);
+                        if ($key_used !== '') {
+                            $mfa_is_complete = true;
+                            $extended_log    = 'with ' . escapeSql($key_used);
+                        }
                     }
 
                     // A passkey is two-step sign-in in itself - the device, unlocked with their PIN, fingerprint or face
@@ -759,6 +768,8 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                         unset($_SESSION['pending_dual_login']);
 
                         $token_field = otpCodeInput('current_code', ['class' => 'mb-3', 'submit' => true, 'autofocus' => true, 'invalid' => $code_given && !$mfa_locked]);
+                        // What they have to tap instead - a security key, a passkey, or both
+                        $key_words = !$mfa_locked && securityKeysOn() ? implode(' or ', array_unique(array_map('passkeyWord', passkeyList($user_id)))) : '';
 
                         if ($mfa_locked) {
 
@@ -774,15 +785,17 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                                     Too many incorrect 2FA codes. Please wait 10 minutes and sign in again.
                                   </div>";
 
-                        } elseif ($code_given) {
+                        } elseif ($code_given || $key_given) {
 
-                            signInLogFailure('Login', 'MFA Failed', "$user_email entered a wrong MFA code - the password was right", $user_id);
+                            signInLogFailure('Login', 'MFA Failed', $key_given
+                                ? "$user_email used a security key that was not accepted (" . escapeSql($key_failed) . ") - the password was right"
+                                : "$user_email entered a wrong MFA code - the password was right", $user_id);
 
                             userMailSignInAlert($selectedRow['user_name'], $selectedRow['user_email'], 'mfa', getIP(), $_SERVER['HTTP_USER_AGENT'] ?? '');
 
                             $response = "
                                   <div class='alert alert-danger'>
-                                    Please enter a valid 2FA code.
+                                    " . ($key_given ? "That key wasn't accepted. Try it again, or enter the code from your app." : 'Please enter a valid 2FA code.') . "
                                   </div>";
                         }
                     }
@@ -940,6 +953,7 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
 // Form state
 $show_mfa_form   = (isset($token_field) && !empty($token_field));
 $show_login_form = (!$show_role_choice && !$show_mfa_form);
+$show_security_key = $show_mfa_form && !empty($key_words);
 
 ?>
 <!DOCTYPE html>
@@ -1078,6 +1092,21 @@ $show_login_form = (!$show_role_choice && !$show_mfa_form);
 
             </form>
 
+            <?php if ($show_security_key) { ?>
+                <!-- A security key in place of the code (js/passkey.js, login_passkey.php) - shown once the browser is known to do them -->
+                <form method="post" data-security-key data-endpoint="login_passkey.php" hidden>
+                    <div class="d-flex align-items-center gap-2 mb-3 small text-body-secondary">
+                        <hr class="flex-grow-1 my-0"><span>or</span><hr class="flex-grow-1 my-0">
+                    </div>
+                    <div data-passkey-message></div>
+                    <input type="hidden" name="mfa_login" value="1">
+                    <input type="hidden" name="pending_mfa_token" value="<?= htmlspecialchars($_SESSION['pending_mfa_login']['token'] ?? '', ENT_QUOTES) ?>">
+                    <button type="button" class="btn btn-outline-primary w-100 mb-3" data-security-key-button>
+                        <i class="fas fa-key me-2"></i>Use a <?= str_replace(' Or ', ' or ', ucwords($key_words)) ?>
+                    </button>
+                </form>
+            <?php } ?>
+
             <?php if ($show_login_form && $login_providers) {
                 // Carried through the provider and back - the agents' sign-in key, and where they were going
                 $provider_carry = array_filter(['key' => is_string($_GET['key'] ?? null) ? $_GET['key'] : '', 'last_visited' => is_string($_GET['last_visited'] ?? null) ? $_GET['last_visited'] : '']); ?>
@@ -1147,7 +1176,7 @@ if (!$config_whitelabel_enabled) {
 <script src="<?= staticFileUrl('/libs/adminlte/js/adminlte.min.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/login_prevent_resubmit.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/otp_input.js') ?>"></script>
-<?php if ($show_login_form && $config_login_passkeys === 1) { ?>
+<?php if (($show_login_form && $config_login_passkeys === 1) || $show_security_key) { ?>
     <script src="<?= staticFileUrl('/js/passkey.js') ?>"></script>
 <?php } ?>
 

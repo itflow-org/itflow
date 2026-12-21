@@ -742,8 +742,9 @@ if (isset($_GET['portal_passkey_remove'])) {
 
     validateCSRFToken();
 
-    $name = passkeyDelete($session_user_id, intval($_GET['portal_passkey_remove']));
-    if ($name !== false) {
+    $removed = passkeyDelete($session_user_id, intval($_GET['portal_passkey_remove']));
+    if ($removed) {
+        $name = $removed[0];
         logAudit("Contact", "Edit", "Client contact $session_contact_name removed a passkey (" . escapeSql($name) . ") in the client portal", $session_client_id, $session_contact_id);
         portalMailAccountChange(stripslashes($session_contact_email), stripslashes($session_contact_name), 'passkey_removed');
         flashAlert("Passkey <strong>" . escapeHtml($name) . "</strong> removed - it no longer signs you in");

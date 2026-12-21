@@ -379,12 +379,13 @@ function userSessionRestamp($user_id, $password_hash) {
     }
 }
 
-/** Turn an agent's MFA off - and forget the browsers it trusted, which have to sign in afresh. */
+/** Turn an agent's MFA off - and forget the browsers it trusted, which have to sign in afresh, and their security keys. */
 function userResetMfa($user_id) {
     global $mysqli;
     $user_id = intval($user_id);
     mysqli_query($mysqli, "UPDATE users SET user_token = '' WHERE user_id = $user_id");
     mysqli_query($mysqli, "DELETE FROM remember_tokens WHERE remember_token_user_id = $user_id");
+    securityKeysForget($user_id);
 }
 
 /**
@@ -737,10 +738,10 @@ function userMailSignInAlert($name, $email, $kind, $ip, $user_agent) {
     emailQueue([['email' => $email, 'name' => $name, 'footnote' => "You get this about your own $app account."]],
         $mfa ? "Important: $app failed 2FA login attempt for $name" : "$app new login for $name", [
             'kind' => 'Security', 'tone' => $mfa ? 'danger' : 'warning',
-            'preview' => $mfa ? 'Your password was used, but the 2FA code was wrong' : 'A sign in from a new device',
+            'preview' => $mfa ? 'Your password was used, but the 2FA code or security key was wrong' : 'A sign in from a new device',
             'title' => $mfa ? 'Someone used your password' : 'A new sign in to your account',
             'intro' => [$mfa
-                ? "Someone signed in to your $app account with your password, but the multi-factor code was wrong, so they were stopped."
+                ? "Someone signed in to your $app account with your password, but the multi-factor code or security key was wrong, so they were stopped."
                 : "Someone signed in to your $app account from a device and address it hasn't seen before. If that was you, there is nothing to do."],
             'summary' => ['When' => date('D, M j, Y g:i A'), 'Device' => $device !== '' ? $device : 'Unknown device', 'IP address' => (string) $ip],
             'callout' => $mfa ? 'If that was not you, your password is known to someone else - change it now.' : 'If that was not you, change your password now and tell your administrator.',

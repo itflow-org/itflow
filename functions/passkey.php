@@ -29,6 +29,12 @@
  * that didn't bring the secret (a phone's QR code, some autofill) can be followed by Unlock with a
  * passkey, which asks for one of theirs that opens the vault (vaultUnlockPasskey()).
  *
+ * A hardware security key can be an agent's second step instead (database 4.9.5, passkey_second_step):
+ * tapped after their password, in place of the code from their authenticator app. It takes only a tap -
+ * no PIN - so it never signs them in by itself, and it is there only while MFA is on, with the app as
+ * the way in when the key isn't to hand. A passkey of theirs can be used for the second step too
+ * (passkeySecondStepOptions(), passkeySecondStep()).
+ *
  * Passkeys are made for this install's address (config_base_url) - one made for another address
  * doesn't work here, and moving ITFlow to a new address means adding them again.
  */
@@ -46,8 +52,8 @@ const PASSKEY_NAME_MAX = 60;
 const PASSKEY_SEAL_COOKIE = 'passkey_seal_key';
 
 /*
- * Whether the database has passkeys yet (4.2.2), and whether they can be used to sign in - always, once it has (a
- * switch in Admin > Settings > Security until 4.4.8). Read here rather than with every page's settings, so pages
+ * Whether the database has passkeys yet (4.2.2), and security keys (4.9.5), and whether they can be used to sign in -
+ * always, once it has (a switch in Admin > Settings > Security until 4.4.8). Read here rather than with every page's settings, so pages
  * still open before the update that adds them.
  */
 function passkeySettings() {
@@ -56,7 +62,8 @@ function passkeySettings() {
     if ($settings === null) {
         $version = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1"))[0] ?? '0');
         $ready = version_compare($version, '4.2.2', '>=');
-        $settings = ['ready' => $ready, 'on' => $ready && !settingsFoldedOff('config_login_passkeys')];
+        $settings = ['ready' => $ready, 'on' => $ready && !settingsFoldedOff('config_login_passkeys'),
+            'keys' => version_compare($version, '4.9.5', '>=')];
     }
     return $settings;
 }
@@ -67,6 +74,21 @@ function passkeysReady() {
 
 function passkeysOn() {
     return passkeySettings()['on'];
+}
+
+/** Whether an agent can have a security key as their second step. */
+function securityKeysOn() {
+    return passkeysOn() && passkeySettings()['keys'];
+}
+
+/** SQL leaving security keys out of a user's passkeys - they don't sign anyone in by themselves. */
+function passkeyOnlySql() {
+    return passkeySettings()['keys'] ? ' AND passkey_second_step = 0' : '';
+}
+
+/** What one is called - a passkey, or a security key for the second step. */
+function passkeyWord(array $passkey) {
+    return intval($passkey['passkey_second_step'] ?? 0) ? 'security key' : 'passkey';
 }
 
 function passkeyB64url($binary) {
@@ -111,7 +133,7 @@ function passkeyPrfSalt() {
     return hash('sha256', 'ITFlow passkey vault key', true);
 }
 
-/** A new challenge for $purpose (sign_in, create, unlock), kept in the session - replacing any before it. */
+/** A new challenge for $purpose (sign_in, second_step, create, create_key, unlock), kept in the session - replacing any before it. */
 function passkeyChallenge($purpose, $user_id = 0) {
     $challenge = random_bytes(32);
     $_SESSION['passkey_challenge'] = ['value' => passkeyB64url($challenge), 'purpose' => $purpose, 'user_id' => intval($user_id), 'created' => time()];
@@ -158,17 +180,26 @@ function passkeyUserHandle($user_id) {
     return $handle;
 }
 
-/** What adding a passkey asks the browser for - one made for this user, and not one of theirs already here. */
-function passkeyCreateOptions($user_id, $email, $name) {
-    $rp = passkeyRp();
-    $exclude = [];
-    foreach (passkeyList($user_id) as $passkey) {
+/** Browser descriptors of these passkeys (passkeyList() rows) - for the ones it may use, or may not make again. */
+function passkeyDescriptors(array $passkeys) {
+    $items = [];
+    foreach ($passkeys as $passkey) {
         $item = ['type' => 'public-key', 'id' => $passkey['passkey_credential_id']];
         if ($passkey['passkey_transports'] !== '') {
             $item['transports'] = explode(',', $passkey['passkey_transports']);
         }
-        $exclude[] = $item;
+        $items[] = $item;
     }
+    return $items;
+}
+
+/**
+ * What adding a passkey asks the browser for - one made for this user, and not one of theirs already here. A device that is
+ * their security key can still be given a passkey, but not the other way round: a passkey does for the second step already.
+ */
+function passkeyCreateOptions($user_id, $email, $name) {
+    $rp = passkeyRp();
+    $passkeys = array_values(array_filter(passkeyList($user_id), function ($passkey) { return !intval($passkey['passkey_second_step']); }));
     return [
         'challenge' => passkeyChallenge('create', $user_id),
         'rp' => ['id' => $rp['id'], 'name' => $rp['name']],
@@ -177,11 +208,45 @@ function passkeyCreateOptions($user_id, $email, $name) {
         'timeout' => 120000,
         'attestation' => 'none',
         'authenticatorSelection' => ['residentKey' => 'required', 'requireResidentKey' => true, 'userVerification' => 'required'],
-        'excludeCredentials' => $exclude,
+        'excludeCredentials' => passkeyDescriptors($passkeys),
         'extensions' => ['credProps' => true, 'prf' => ['eval' => ['first' => passkeyB64url(passkeyPrfSalt())]]],
         'address' => $rp['address'],
         'needs_pin' => PASSKEY_NEEDS_PIN,
     ];
+}
+
+/** What adding a security key asks the browser for - a hardware key, with a tap and no PIN, for the second step only. */
+function securityKeyCreateOptions($user_id, $email, $name) {
+    $options = passkeyCreateOptions($user_id, $email, $name);
+    unset($options['extensions'], $options['needs_pin']);
+    return array_merge($options, [
+        'challenge' => passkeyChallenge('create_key', $user_id),
+        'authenticatorSelection' => ['authenticatorAttachment' => 'cross-platform', 'residentKey' => 'discouraged', 'requireResidentKey' => false, 'userVerification' => 'discouraged'],
+        'excludeCredentials' => passkeyDescriptors(passkeyList($user_id)),
+    ]);
+}
+
+/** What the second step asks the browser for - a tap on one of $user_id's security keys, or a passkey of theirs. Null when they have neither. */
+function passkeySecondStepOptions($user_id) {
+    $passkeys = passkeyList($user_id);
+    if (!$passkeys) {
+        return null;
+    }
+    $rp = passkeyRp();
+    return [
+        'challenge' => passkeyChallenge('second_step', $user_id),
+        'rpId' => $rp['id'],
+        'timeout' => 120000,
+        'userVerification' => 'discouraged',
+        'allowCredentials' => passkeyDescriptors($passkeys),
+        'address' => $rp['address'],
+    ];
+}
+
+/** Check a security key or passkey used for $user_id's second step ($post as passkeyVerify()). [its passkeyWord() and name, or ''; why not, for the log]. */
+function passkeySecondStep($user_id, array $post) {
+    [$passkey, $why] = securityKeysOn() ? passkeyVerify($post, 'second_step', $user_id) : [false, 'security keys can\'t be used yet'];
+    return [$passkey ? 'a ' . passkeyWord($passkey) . ' (' . $passkey['passkey_name'] . ')' : '', $why];
 }
 
 /** Whether the browser signed from this install's own address - exactly, not just a name ending in it. */
@@ -190,25 +255,26 @@ function passkeyOriginOk($client_data_json) {
     return is_array($client_data) && in_array((string) ($client_data['origin'] ?? ''), passkeyRp()['origins'], true);
 }
 
-/** A user's passkeys, newest first. */
+/** A user's passkeys and security keys (passkey_second_step), newest first. */
 function passkeyList($user_id) {
     global $mysqli;
     $rows = [];
     $sql = mysqli_query($mysqli, "SELECT passkey_id, passkey_name, passkey_credential_id, passkey_transports, passkey_synced, passkey_vault <> '' AS passkey_opens_vault,
-        passkey_created_at, passkey_used_at FROM user_passkeys WHERE passkey_user_id = " . intval($user_id) . " ORDER BY passkey_created_at DESC, passkey_id DESC");
+        " . (passkeySettings()['keys'] ? '' : '0 AS ') . "passkey_second_step, passkey_created_at, passkey_used_at FROM user_passkeys WHERE passkey_user_id = " . intval($user_id) . " ORDER BY passkey_created_at DESC, passkey_id DESC");
     while ($sql && $row = mysqli_fetch_assoc($sql)) {
         $rows[] = $row;
     }
     return $rows;
 }
 
+/** How many passkeys a user has to sign in with - not counting security keys. */
 function passkeyCount($user_id) {
     global $mysqli;
-    $sql = mysqli_query($mysqli, "SELECT COUNT(*) FROM user_passkeys WHERE passkey_user_id = " . intval($user_id));
+    $sql = mysqli_query($mysqli, "SELECT COUNT(*) FROM user_passkeys WHERE passkey_user_id = " . intval($user_id) . passkeyOnlySql());
     return $sql ? intval(mysqli_fetch_row($sql)[0]) : 0;
 }
 
-/** Rename one of a user's passkeys - [what it was called, what it is now], or false when it isn't theirs or there is no name. */
+/** Rename one of a user's passkeys - [what it was called, what it is now, its passkeyWord()], or false when it isn't theirs or there is no name. */
 function passkeyRename($user_id, $passkey_id, $name) {
     global $mysqli;
     $passkey = array_column(passkeyList($user_id), null, 'passkey_id')[intval($passkey_id)] ?? null;
@@ -217,30 +283,36 @@ function passkeyRename($user_id, $passkey_id, $name) {
         return false;
     }
     mysqli_query($mysqli, "UPDATE user_passkeys SET passkey_name = '" . escapeSql($name) . "' WHERE passkey_id = " . intval($passkey['passkey_id']));
-    return [(string) $passkey['passkey_name'], $name];
+    return [(string) $passkey['passkey_name'], $name, passkeyWord($passkey)];
 }
 
-/** Take away one of a user's passkeys - its name when it was theirs, false when it wasn't. */
+/** Take away one of a user's passkeys - [its name, its passkeyWord()] when it was theirs, false when it wasn't. */
 function passkeyDelete($user_id, $passkey_id) {
     global $mysqli;
     $user_id = intval($user_id);
     $passkey_id = intval($passkey_id);
-    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT passkey_name FROM user_passkeys WHERE passkey_id = $passkey_id AND passkey_user_id = $user_id"));
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM user_passkeys WHERE passkey_id = $passkey_id AND passkey_user_id = $user_id"));
     if (!$row) {
         return false;
     }
     mysqli_query($mysqli, "DELETE FROM user_passkeys WHERE passkey_id = $passkey_id AND passkey_user_id = $user_id");
-    return (string) $row[0];
+    return [(string) $row['passkey_name'], passkeyWord($row)];
 }
 
-/** Take away all of a user's passkeys - when two-step sign-in is reset, they are archived, or their account goes. How many. */
+/** Take away an agent's security keys - with MFA off, there is no second step for them to be. */
+function securityKeysForget($user_id) {
+    global $mysqli;
+    if (passkeySettings()['keys']) {
+        mysqli_query($mysqli, "DELETE FROM user_passkeys WHERE passkey_user_id = " . intval($user_id) . " AND passkey_second_step = 1");
+    }
+}
+
+/** Take away all of a user's passkeys, and security keys - when two-step sign-in is reset, they are archived, or their account goes. How many passkeys. */
 function passkeysForget($user_id) {
     global $mysqli;
     $user_id = intval($user_id);
     $count = passkeyCount($user_id);
-    if ($count) {
-        mysqli_query($mysqli, "DELETE FROM user_passkeys WHERE passkey_user_id = $user_id");
-    }
+    mysqli_query($mysqli, "DELETE FROM user_passkeys WHERE passkey_user_id = $user_id");
     return $count;
 }
 
@@ -305,35 +377,37 @@ function passkeyVaultOpen(array $passkey, $prf) {
  * Add a passkey for a user, from what the browser made ($post: client_data, attestation, transports,
  * prf - all base64url but transports) - checked against the challenge given them, this address,
  * and that it verified the person. $master is the vault key, for an agent, to seal with the
- * passkey's PRF secret when it gave one. [passkey id or false, message].
+ * passkey's PRF secret when it gave one. With $second_step it is a security key, made with a tap
+ * alone, for the second step only. [passkey id or false, message].
  */
-function passkeyRegister($user_id, $name, array $post, $master = null) {
+function passkeyRegister($user_id, $name, array $post, $master = null, $second_step = false) {
     global $mysqli;
     $user_id = intval($user_id);
-    $challenge = passkeyChallengeTake('create', $user_id);
+    $what = $second_step ? 'security key' : 'passkey';
+    $challenge = passkeyChallengeTake($second_step ? 'create_key' : 'create', $user_id);
     if ($challenge === false) {
-        return [false, 'That took too long - add the passkey again.'];
+        return [false, "That took too long - add the $what again."];
     }
-    if (passkeyCount($user_id) >= PASSKEY_PER_USER) {
-        return [false, 'You have ' . PASSKEY_PER_USER . ' passkeys already - remove one you no longer use first.'];
+    if (count(passkeyList($user_id)) >= PASSKEY_PER_USER) {
+        return [false, 'You have ' . PASSKEY_PER_USER . ' passkeys and security keys already - remove one you no longer use first.'];
     }
     $client_data = passkeyFromB64url($post['client_data'] ?? '');
     $attestation = passkeyFromB64url($post['attestation'] ?? '');
     if ($client_data === false || $attestation === false) {
-        return [false, 'The browser did not send a passkey - add it again.'];
+        return [false, "The browser did not send a $what - add it again."];
     }
     if (!passkeyOriginOk($client_data)) {
-        return [false, 'Passkeys are added at ' . passkeyRp()['address'] . ' - open ITFlow there and add it again.'];
+        return [false, ucfirst($what) . 's are added at ' . passkeyRp()['address'] . ' - open ITFlow there and add it again.'];
     }
     try {
-        $made = passkeyWebAuthn()->processCreate($client_data, $attestation, $challenge, true, true);
+        $made = passkeyWebAuthn()->processCreate($client_data, $attestation, $challenge, !$second_step, true);
     } catch (\Throwable $e) {
-        return [false, $e->getCode() === \ReportUri\Passkeys\WebAuthnException::USER_VERIFICATED ? PASSKEY_NEEDS_PIN : 'That passkey could not be checked (' . $e->getMessage() . ') - add it again.'];
+        return [false, $e->getCode() === \ReportUri\Passkeys\WebAuthnException::USER_VERIFICATED ? PASSKEY_NEEDS_PIN : "That $what could not be checked (" . $e->getMessage() . ') - add it again.'];
     }
     $credential_id = (string) $made->credentialId;
     $hash = hash('sha256', $credential_id);
     if (mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM user_passkeys WHERE passkey_credential_hash = '$hash'"))) {
-        return [false, 'That passkey is already added.'];
+        return [false, "That $what is already added."];
     }
 
     $transports = [];
@@ -361,7 +435,7 @@ function passkeyRegister($user_id, $name, array $post, $master = null) {
         passkey_credential_id = '" . escapeSql(passkeyB64url($credential_id)) . "', passkey_credential_hash = '$hash',
         passkey_public_key = '" . escapeSql((string) $made->credentialPublicKey) . "', passkey_sign_count = " . max(0, intval($made->signatureCounter ?? 0)) . ",
         passkey_aaguid = '$aaguid', passkey_transports = '" . escapeSql(implode(',', $transports)) . "',
-        passkey_synced = " . (!empty($made->isBackupEligible) ? 1 : 0) . ", passkey_vault = '" . escapeSql($vault) . "'");
+        passkey_synced = " . (!empty($made->isBackupEligible) ? 1 : 0) . ", passkey_vault = '" . escapeSql($vault) . "'" . ($second_step ? ', passkey_second_step = 1' : ''));
     return [intval(mysqli_insert_id($mysqli)), $vault !== '' ? 'opens' : 'added'];
 }
 
@@ -376,7 +450,8 @@ function passkeyVerifySignIn(array $post) {
 
 /**
  * Check a passkey's answer to the challenge given this session for $purpose - sign_in (any passkey
- * added here) or unlock (one of $user_id's). As passkeyVerifySignIn().
+ * added here), unlock (one of $user_id's), or second_step (one of theirs, or a security key, after their
+ * password - the one that takes a tap alone, without checking the person). As passkeyVerifySignIn().
  */
 function passkeyVerify(array $post, $purpose, $user_id = 0) {
     global $mysqli;
@@ -401,6 +476,9 @@ function passkeyVerify(array $post, $purpose, $user_id = 0) {
     if ($user_id && intval($row['user_id']) !== $user_id) {
         return [false, 'the passkey is someone else\'s', $user_id];
     }
+    if ($purpose !== 'second_step' && passkeyWord($row) !== 'passkey') {
+        return [false, 'it is a security key, for use after their password', intval($row['user_id'])];
+    }
     $user_id = intval($row['user_id']);
     $handle = passkeyFromB64url($post['user_handle'] ?? '');
     if ($handle !== false && !hash_equals(passkeyB64url($handle), (string) $row['user_passkey_handle'])) {
@@ -410,7 +488,7 @@ function passkeyVerify(array $post, $purpose, $user_id = 0) {
         return [false, 'the browser was not at ' . passkeyRp()['address'], $user_id];
     }
     try {
-        passkeyWebAuthn()->processGet($client_data, $authenticator_data, $signature, $row['passkey_public_key'], $challenge, intval($row['passkey_sign_count']), true, true);
+        passkeyWebAuthn()->processGet($client_data, $authenticator_data, $signature, $row['passkey_public_key'], $challenge, intval($row['passkey_sign_count']), $purpose !== 'second_step', true);
     } catch (\Throwable $e) {
         return [false, 'the passkey did not check out (' . $e->getMessage() . ')', $user_id];
     }
@@ -661,14 +739,14 @@ function vaultLockedAlertHtml() {
         . '<button type="button" class="btn btn-sm btn-warning text-nowrap" data-vault-unlock><i class="fas fa-unlock me-1"></i>Unlock</button></div>';
 }
 
-/** How many passkeys each user has - [user id => count], for lists. Empty before the database has them. */
+/** How many passkeys each user has to sign in with - [user id => count], for lists. Empty before the database has them. */
 function passkeyCounts() {
     global $mysqli;
     if (!passkeysReady()) {
         return [];
     }
     $counts = [];
-    $sql = mysqli_query($mysqli, "SELECT passkey_user_id, COUNT(*) FROM user_passkeys GROUP BY passkey_user_id");
+    $sql = mysqli_query($mysqli, "SELECT passkey_user_id, COUNT(*) FROM user_passkeys WHERE 1 = 1" . passkeyOnlySql() . " GROUP BY passkey_user_id");
     while ($row = mysqli_fetch_row($sql)) {
         $counts[intval($row[0])] = intval($row[1]);
     }

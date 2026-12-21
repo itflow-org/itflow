@@ -7,12 +7,17 @@
  * autofill too. The browser's answer is checked by the endpoint, and its token posted to the
  * sign-in page ([data-passkey-form]), which signs them in.
  *
+ * Second step: [data-security-key] (data-endpoint, login_passkey.php), after an agent's password - a tap
+ * on their security key, or a passkey of theirs, in place of the code from their app. The answer goes to
+ * the sign-in page with the form, which checks it.
+ *
  * Add: a [data-passkey-add] form (data-options-url, data-csrf; data-vault="1" for an agent, whose
  * passkey can open their credentials) gets what to ask the browser for, makes the passkey, and
  * sends it with the form - its name and their password - as an ordinary post. A passkey that does
  * PRF but didn't give its secret on being made is asked once more for it, to seal the vault key. One
  * made without checking the person - some browsers use a security key that has no PIN with a touch
- * alone - is turned away first, saying to set a PIN on it.
+ * alone - is turned away first, saying to set a PIN on it. With second_step in the form it is a security
+ * key for the second step, which takes a tap alone and has no secret.
  *
  * Unlock: the Unlock window (includes/footer.php) of an agent whose credentials are locked, with a
  * passkey that opens them, shows [data-vault-unlock-passkey] - it asks for one of those and its secret
@@ -66,6 +71,24 @@
         return prf && prf.eval ? { prf: { eval: { first: toBytes(prf.eval.first) } } } : {};
     }
 
+    // The browser's answer, as it is sent to be checked (passkeyVerify())
+    function answer(credential) {
+        var response = credential.response;
+        return {
+            id: toText(credential.rawId),
+            client_data: toText(response.clientDataJSON),
+            authenticator_data: toText(response.authenticatorData),
+            signature: toText(response.signature),
+            user_handle: toText(response.userHandle)
+        };
+    }
+
+    function descriptors(items) {
+        return (items || []).map(function (item) {
+            return { type: item.type, id: toBytes(item.id), transports: item.transports };
+        });
+    }
+
     // Whether the passkey checked who is using it - its PIN, fingerprint or face - as it was made. Left to the server where the browser can't say
     function verifiedPerson(credential) {
         var data = credential.response.getAuthenticatorData ? new Uint8Array(credential.response.getAuthenticatorData()) : null;
@@ -82,13 +105,13 @@
             return 'Passkeys work at ' + address + ' - open ITFlow there and try again.';
         }
         if (name === 'InvalidStateError') {
-            return 'That passkey is already added here.';
+            return 'It\'s already added here - a passkey can be used as your second step too.';
         }
         if (name === 'NotSupportedError') {
-            return 'This browser or device can\'t make a passkey that ITFlow can use.';
+            return 'This browser or device can\'t make one that ITFlow can use.';
         }
         if (name === 'NotAllowedError') {
-            return 'No passkey was used - it was cancelled or timed out, or there isn\'t one for this address on this device.';
+            return 'Nothing was used - it was cancelled or timed out, or there isn\'t a passkey or key for this address on this device.';
         }
         return (error && error.message) || 'The passkey didn\'t work - try again.';
     }
@@ -138,16 +161,7 @@
         var autofillTries = 0;
 
         var finish = function (credential) {
-            var response = credential.response;
-            return post(endpoint, {
-                action: 'verify',
-                id: toText(credential.rawId),
-                client_data: toText(response.clientDataJSON),
-                authenticator_data: toText(response.authenticatorData),
-                signature: toText(response.signature),
-                user_handle: toText(response.userHandle),
-                prf: prfOf(credential)
-            }).then(function (result) {
+            return post(endpoint, Object.assign({ action: 'verify', prf: prfOf(credential) }, answer(credential))).then(function (result) {
                 if (result.token) {
                     form.querySelector('[name=pending_passkey_token]').value = result.token;
                     form.submit();
@@ -231,6 +245,53 @@
         offerInAutofill();
     }
 
+    /* ---------------------------------------------------------------- Second step */
+
+    var keyForm = document.querySelector('[data-security-key]');
+    if (keyForm && supported()) {
+        keyForm.hidden = false;
+        var keyButton = keyForm.querySelector('[data-security-key-button]');
+        var keyMessage = keyForm.querySelector('[data-passkey-message]');
+
+        keyButton.addEventListener('click', function () {
+            var address = '';
+            showMessage(keyMessage, '');
+            keyButton.disabled = true;
+            post(keyForm.dataset.endpoint, { action: 'second_step' }).then(function (options) {
+                if (options.error) {
+                    throw { message: options.error };
+                }
+                address = options.address;
+                return navigator.credentials.get({
+                    publicKey: {
+                        challenge: toBytes(options.challenge),
+                        rpId: options.rpId,
+                        timeout: options.timeout,
+                        userVerification: options.userVerification,
+                        allowCredentials: descriptors(options.allowCredentials)
+                    }
+                });
+            }).then(function (credential) {
+                var fields = answer(credential);
+                var remember = document.getElementById('remember_me');
+                if (remember && remember.checked) {
+                    fields.remember_me = '1';
+                }
+                Object.keys(fields).forEach(function (name) {
+                    var field = document.createElement('input');
+                    field.type = 'hidden';
+                    field.name = name;
+                    field.value = fields[name];
+                    keyForm.appendChild(field);
+                });
+                keyForm.submit();
+            }).catch(function (error) {
+                keyButton.disabled = false;
+                showMessage(keyMessage, error && error.name ? whyNot(error, address) : ((error && error.message) || 'The security key didn\'t work - try again.'), 'warning');
+            });
+        });
+    }
+
     /* ---------------------------------------------------------------- Add one */
 
     document.querySelectorAll('form[data-passkey-add]').forEach(function (addForm) {
@@ -256,7 +317,8 @@
             }
             var address = '';
             var password = addForm.querySelector('[name=current_password]');
-            post(addForm.dataset.optionsUrl, { passkey_create_options: 1, csrf_token: addForm.dataset.csrf, current_password: password ? password.value : '' }).then(function (options) {
+            var secondStep = addForm.querySelector('[name=second_step]');
+            post(addForm.dataset.optionsUrl, { passkey_create_options: 1, csrf_token: addForm.dataset.csrf, current_password: password ? password.value : '', second_step: secondStep ? '1' : '' }).then(function (options) {
                 if (options.error) {
                     throw { message: options.error };
                 }
@@ -269,13 +331,11 @@
                     timeout: options.timeout,
                     attestation: options.attestation,
                     authenticatorSelection: options.authenticatorSelection,
-                    excludeCredentials: (options.excludeCredentials || []).map(function (item) {
-                        return { type: item.type, id: toBytes(item.id), transports: item.transports };
-                    }),
+                    excludeCredentials: descriptors(options.excludeCredentials),
                     extensions: Object.assign({ credProps: true }, prfExtension(options))
                 };
                 return navigator.credentials.create({ publicKey: publicKey }).then(function (credential) {
-                    if (!verifiedPerson(credential)) {
+                    if (options.needs_pin && !verifiedPerson(credential)) {
                         throw { message: options.needs_pin };
                     }
                     var prf = prfOf(credential);
@@ -310,7 +370,7 @@
                 addForm.querySelector('[name=passkey_prf]').value = made.prf;
                 HTMLFormElement.prototype.submit.call(addForm);
             }).catch(function (error) {
-                showMessage(addMessage, error && error.name ? whyNot(error, address) : ((error && error.message) || 'The passkey wasn\'t added - try again.'));
+                showMessage(addMessage, error && error.name ? whyNot(error, address) : ((error && error.message) || 'It wasn\'t added - try again.'));
                 if (submit) {
                     submit.disabled = false;
                 }
@@ -341,24 +401,12 @@
                         rpId: options.rpId,
                         timeout: options.timeout,
                         userVerification: options.userVerification,
-                        allowCredentials: options.allowCredentials.map(function (item) {
-                            return { type: item.type, id: toBytes(item.id), transports: item.transports };
-                        }),
+                        allowCredentials: descriptors(options.allowCredentials),
                         extensions: prfExtension(options)
                     }
                 });
             }).then(function (credential) {
-                var response = credential.response;
-                return post('/agent/ajax.php', {
-                    vault_unlock_passkey: 1,
-                    csrf_token: unlockModal.dataset.csrf,
-                    id: toText(credential.rawId),
-                    client_data: toText(response.clientDataJSON),
-                    authenticator_data: toText(response.authenticatorData),
-                    signature: toText(response.signature),
-                    user_handle: toText(response.userHandle),
-                    prf: prfOf(credential)
-                });
+                return post('/agent/ajax.php', Object.assign({ vault_unlock_passkey: 1, csrf_token: unlockModal.dataset.csrf, prf: prfOf(credential) }, answer(credential)));
             }).then(function (result) {
                 unlockButton.disabled = false;
                 if (!result.unlocked) {

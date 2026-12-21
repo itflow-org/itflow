@@ -345,6 +345,7 @@ if (isset($_POST['revoke_your_remember_token'])) {
  * Passkeys (functions/passkey.php) - adding one takes their password, checked again here, and the
  * passkey the browser made (js/passkey.js). Their vault key - from this session, or their copy with
  * the password - is sealed with the passkey's PRF secret when it gave one, so it opens the vault too.
+ * With second_step it is a security key, tapped after their password in place of the code from their app.
  */
 if (isset($_POST['add_your_passkey'])) {
 
@@ -355,8 +356,14 @@ if (isset($_POST['add_your_passkey'])) {
         redirect("user_security.php");
     }
 
+    $second_step = !empty($_POST['second_step']);
+    if ($second_step && (!securityKeysOn() || trim((string) $session_token) === '')) {
+        flashAlert('Turn on multi-factor authentication first - a security key takes the place of its code', 'error');
+        redirect("user_security.php");
+    }
+
     $password = (string) ($_POST['current_password'] ?? '');
-    [$password_ok, $password_message, $me] = passkeyPasswordCheck($session_user_id, $password, 'add a passkey');
+    [$password_ok, $password_message, $me] = passkeyPasswordCheck($session_user_id, $password, $second_step ? 'add a security key' : 'add a passkey');
     if (!$password_ok) {
         flashAlert($password_message, 'error');
         redirect("user_security.php");
@@ -369,7 +376,7 @@ if (isset($_POST['add_your_passkey'])) {
 
     $name = trim((string) ($_POST['passkey_name'] ?? ''));
     if ($name === '') {
-        $name = passkeyDefaultName($_SERVER['HTTP_USER_AGENT'] ?? '');
+        $name = $second_step ? 'Security key' : passkeyDefaultName($_SERVER['HTTP_USER_AGENT'] ?? '');
     }
     $name = mb_substr($name, 0, PASSKEY_NAME_MAX);
 
@@ -378,10 +385,19 @@ if (isset($_POST['add_your_passkey'])) {
         'attestation' => $_POST['passkey_attestation'] ?? '',
         'transports' => $_POST['passkey_transports'] ?? '',
         'prf' => $_POST['passkey_prf'] ?? '',
-    ], is_string($master) ? $master : null);
+    ], is_string($master) && !$second_step ? $master : null, $second_step);
 
     if (!$passkey_id) {
         flashAlert(escapeHtml($how), 'error');
+        redirect("user_security.php");
+    }
+
+    if ($second_step) {
+        logAudit("User Account", "Edit", "$session_name added a security key (" . escapeSql($name) . ")");
+        userNotifyChange($me['user_name'], $me['user_email'], "a security key ($name) was added - it can be used after your password, in place of your code");
+
+        flashAlert("Security key <strong>" . escapeHtml($name) . "</strong> added - tap it after your password, in place of the code");
+
         redirect("user_security.php");
     }
 
@@ -402,15 +418,15 @@ if (isset($_POST['rename_your_passkey'])) {
 
     $renamed = passkeyRename($session_user_id, $_POST['passkey_id'] ?? 0, $_POST['passkey_name'] ?? '');
     if (!$renamed) {
-        flashAlert('That passkey was not renamed - give it a name, and check it is still there', 'error');
+        flashAlert('It was not renamed - give it a name, and check it is still there', 'error');
         redirect("user_security.php");
     }
-    [$old_name, $name] = $renamed;
+    [$old_name, $name, $word] = $renamed;
     if ($name !== $old_name) {
-        logAudit("User Account", "Edit", "$session_name renamed a passkey from " . escapeSql($old_name) . " to " . escapeSql($name));
+        logAudit("User Account", "Edit", "$session_name renamed a $word from " . escapeSql($old_name) . " to " . escapeSql($name));
     }
 
-    flashAlert("Passkey renamed to <strong>" . escapeHtml($name) . "</strong>");
+    flashAlert(ucfirst($word) . " renamed to <strong>" . escapeHtml($name) . "</strong>");
 
     redirect("user_security.php");
 
@@ -420,17 +436,18 @@ if (isset($_GET['delete_your_passkey'])) {
 
     validateCSRFToken();
 
-    $name = passkeyDelete($session_user_id, intval($_GET['delete_your_passkey']));
-    if ($name === false) {
-        flashAlert('That passkey is already gone', 'error');
+    $removed = passkeyDelete($session_user_id, intval($_GET['delete_your_passkey']));
+    if ($removed === false) {
+        flashAlert('That one is already gone', 'error');
         redirect("user_security.php");
     }
+    [$name, $word] = $removed;
 
     $me = userRow($session_user_id);
-    logAudit("User Account", "Edit", "$session_name removed a passkey (" . escapeSql($name) . ")");
-    userNotifyChange($me['user_name'], $me['user_email'], "a passkey ($name) was removed");
+    logAudit("User Account", "Edit", "$session_name removed a $word (" . escapeSql($name) . ")");
+    userNotifyChange($me['user_name'], $me['user_email'], "a $word ($name) was removed");
 
-    flashAlert("Passkey <strong>" . escapeHtml($name) . "</strong> removed - it no longer signs you in", 'error');
+    flashAlert(ucfirst($word) . " <strong>" . escapeHtml($name) . "</strong> removed - it no longer signs you in", 'error');
 
     redirect("user_security.php");
 

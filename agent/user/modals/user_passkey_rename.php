@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Rename a passkey - from Your account > Security. Only what it is called here: it signs in as before, and what the
+ * Rename a passkey or security key - from Your account > Security. Only what it is called here: it works as before, and what the
  * device or password manager keeping it calls it doesn't change. Posts rename_your_passkey (agent/user/post/profile.php).
  */
 
@@ -10,14 +10,14 @@ require_once '../../../includes/modal_header.php';
 $passkey_id = intval($_GET['id'] ?? 0);
 $passkey = array_column(passkeyList($session_user_id), null, 'passkey_id')[$passkey_id] ?? null;
 if (!$passkey) {
-    modalRefuse('That passkey is already gone.');
+    modalRefuse('That one is already gone.');
 }
 
 ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-fingerprint me-2"></i>Rename Passkey</h5>
+    <h5 class="modal-title"><i class="fas fa-fw <?= passkeyWord($passkey) === 'passkey' ? 'fa-fingerprint' : 'fa-key' ?> me-2"></i>Rename <?= ucwords(passkeyWord($passkey)) ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="/agent/user/post.php" method="post" autocomplete="off">
