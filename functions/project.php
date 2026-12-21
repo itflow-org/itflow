@@ -477,12 +477,17 @@ function projectTeam($project_id) {
     global $mysqli;
     $project_id = intval($project_id);
     $team = [];
-    $sql = mysqli_query($mysqli, "SELECT user_id, user_name, user_avatar, SUM(TIME_TO_SEC(ticket_reply_time_worked)) AS seconds
-        FROM ticket_replies
-        JOIN tickets ON ticket_id = ticket_reply_ticket_id
-        JOIN users ON user_id = ticket_reply_by AND ticket_reply_type <> 'Client'
-        WHERE ticket_project_id = $project_id AND ticket_reply_archived_at IS NULL AND user_type = 1
-        GROUP BY user_id");
+    // Each agent's time from the project's own tickets first - joined from the agents, a big project had every reply
+    // they ever wrote read and looked up (a second at 800 tickets)
+    $sql = mysqli_query($mysqli, "SELECT user_id, user_name, user_avatar, seconds
+        FROM (
+            SELECT ticket_reply_by, SUM(TIME_TO_SEC(ticket_reply_time_worked)) AS seconds
+            FROM tickets JOIN ticket_replies ON ticket_reply_ticket_id = ticket_id
+            WHERE ticket_project_id = $project_id AND ticket_reply_archived_at IS NULL AND ticket_reply_type <> 'Client'
+            GROUP BY ticket_reply_by
+        ) AS worked
+        JOIN users ON user_id = ticket_reply_by AND user_type = 1
+        ORDER BY user_id");
     while ($row = mysqli_fetch_assoc($sql)) {
         $team[intval($row['user_id'])] = ['user_name' => $row['user_name'], 'user_avatar' => $row['user_avatar'], 'seconds' => intval($row['seconds']), 'open' => 0];
     }

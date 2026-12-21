@@ -18,33 +18,8 @@
 
 isset($mysqli) || die("Direct file access is not allowed");
 
-/*
- * ORDER BY for each column. $order is ASC|DESC from filter_header.php. Due
- * sorts by urgency - late first (on the first click), then close to it, then
- * by the nearest deadline, then parked - and tickets with nothing due always
- * last, whichever way. Late and close are by the SLA clock running now
- * (functions/ticket.php), so a ticket answered late goes by its resolution.
- */
-$ticket_next_due_sql = "LEAST(COALESCE(ticket_due_at, '9999-12-31'),
-    COALESCE(IF(ticket_sla_id > 0, CASE WHEN ticket_first_response_at IS NULL THEN ticket_response_due_at ELSE ticket_resolution_due_at END, NULL), '9999-12-31'))";
-$sort_sql = [
-    'ticket_number' => "ticket_number $order",
-    'ticket_subject' => "ticket_subject $order, ticket_number DESC",
-    'client_name' => "client_name $order, ticket_number DESC",
-    'contact_name' => "contact_name $order, ticket_number DESC",
-    'ticket_billable' => "ticket_invoice_id > 0 $order, ticket_billable $order, ticket_number DESC",
-    'ticket_priority' => "CASE ticket_priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END $order, ticket_number DESC",
-    'ticket_status' => "ticket_status_order $order, ticket_status $order, ticket_number DESC",
-    'user_name' => "ticket_assigned_to = 0 $order, user_name $order, ticket_number DESC",
-    'ticket_updated_at' => "COALESCE(ticket_updated_at, ticket_created_at) $order",
-    'ticket_created_at' => "ticket_created_at $order",
-    'ticket_sla' => "(NOT " . TICKET_OPEN_SQL . " OR (ticket_due_at IS NULL AND ticket_sla_id = 0)) ASC,
-        CASE WHEN " . ticketSlaBreachedSql() . " OR ticket_due_at < NOW() THEN 0
-            WHEN COALESCE(ticket_status_pauses_sla, 0) = 1 THEN 3
-            WHEN ticket_sla_id > 0 AND " . TICKET_SLA_STAGE_SQL . " = 1 THEN 1
-            ELSE 2 END $order,
-        $ticket_next_due_sql $order, ticket_number DESC",
-];
+// ORDER BY for each column (ticketListSortSql())
+$sort_sql = ticketListSortSql($order);
 if (!isset($sort_sql[$sort])) {
     $sort = 'ticket_number';
 }

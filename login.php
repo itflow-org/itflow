@@ -306,12 +306,13 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
     // Continue only if no response error
     if (empty($response)) {
 
-        // Query all possible matches for that email
+        // Query all possible matches for that email - users.* last, as user_settings has a user_id too, NULL for an
+        // account with no settings row (a client's portal account, or an agent added outside ITFlow)
         $sql = mysqli_query($mysqli, "
-            SELECT users.*,
-                   user_settings.*,
+            SELECT user_settings.*,
                    contacts.*,
-                   clients.*
+                   clients.*,
+                   users.*
             FROM users
             LEFT JOIN user_settings ON users.user_id = user_settings.user_id
             LEFT JOIN contacts       ON users.user_id = contacts.contact_user_id
@@ -395,9 +396,7 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                 if ($ut === 1 && $allowed_agent_id !== null && intval($r['user_id']) !== $allowed_agent_id) {
                     continue;
                 }
-                // A client's users.user_id can come back NULL from the user_settings join (they have
-                // no row there) - contact_user_id is theirs
-                if ($ut === 2 && $allowed_client_id !== null && (intval($r['contact_user_id'] ?? 0) ?: intval($r['user_id'] ?? 0)) !== $allowed_client_id) {
+                if ($ut === 2 && $allowed_client_id !== null && intval($r['user_id']) !== $allowed_client_id) {
                     continue;
                 }
             }
@@ -475,7 +474,7 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                         $_SESSION['pending_dual_login'] = [
                             'email'            => $email_raw,
                             'agent_user_id'    => intval($agentRow['user_id']),
-                            'client_user_id'   => intval($clientRow['contact_user_id'] ?? 0) ?: intval($clientRow['user_id'] ?? 0),
+                            'client_user_id'   => intval($clientRow['user_id']),
                             'agent_vault'      => false,
                             'via'              => 'provider',
                             'provider'         => $via_provider,
@@ -497,7 +496,7 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                         $_SESSION['pending_dual_login'] = [
                             'email'            => $email_raw,
                             'agent_user_id'    => intval($agentRow['user_id']),
-                            'client_user_id'   => intval($clientRow['contact_user_id'] ?? 0) ?: intval($clientRow['user_id'] ?? 0),
+                            'client_user_id'   => intval($clientRow['user_id']),
                             'agent_vault'      => $agent_vault,
                             'via_imap'         => $via_imap_types,
                             'token'            => $pending_token,
@@ -683,6 +682,10 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                         $_SESSION['signed_in_with'] = $via_provider ? 'provider' : ($is_passkey_step ? 'passkey' : ($via_imap ? 'imap' : 'password'));
                         $_SESSION['signed_in_via'] = ($via_provider ?: $via_imap)['name'] ?? '';
 
+                        // An agent added outside ITFlow can have no settings row - it gets the one Admin > Users gives every agent,
+                        // with the defaults, so the lists show a full page and their preferences save
+                        mysqli_query($mysqli, "INSERT IGNORE INTO user_settings SET user_id = $user_id");
+
                         // Where they open ITFlow - their own start page (functions/user.php)
                         $config_start_page = userMovedPreferences($user_id)['start_page'];
                         $mfa_to_set_up = $force_mfa == 1 && $token == NULL && !$is_passkey_step && !$via_provider;
@@ -792,21 +795,13 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                     if ($config_client_portal_enable != 1) {
                         header("HTTP/1.1 401 Unauthorized");
 
-                        $failed_user_id = intval($selectedRow['contact_user_id'] ?? 0) ?: intval($selectedRow['user_id'] ?? 0);
-                        signInLogFailure('Client Login', 'Failed', "Failed sign in as $email - the client portal is turned off", $failed_user_id, intval($selectedRow['contact_client_id'] ?? 0));
+                        signInLogFailure('Client Login', 'Failed', "Failed sign in as $email - the client portal is turned off", $user_id, intval($selectedRow['contact_client_id'] ?? 0));
 
                         $response = "
                           <div class='alert alert-danger'>
                             Incorrect username or password.
                           </div>";
                     } else {
-
-                        // Client login user id can be clobbered by SELECT users.*, contacts.*, clients.* collisions.
-                        // Prefer contact_user_id (ties to the portal user), fallback to user_id if present.
-                        $user_id = intval($selectedRow['contact_user_id'] ?? 0);
-                        if ($user_id === 0) {
-                            $user_id = intval($selectedRow['user_id'] ?? 0);
-                        }
 
                         $client_id        = intval($selectedRow['contact_client_id'] ?? 0);
                         $contact_id       = intval($selectedRow['contact_id'] ?? 0);

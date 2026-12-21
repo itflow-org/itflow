@@ -9,10 +9,13 @@
  *
  * Progress and time count every ticket on the project; the lists show the
  * tickets this agent may reach (an internal project can hold any client's).
+ * The Tickets tab is a list like the others - a page at a time, under their
+ * phases, sorted by its column headers and searched (?q=) - as a big project
+ * has hundreds.
  */
 
-// Ticket list sorts are fixed here - open first, then newest
-$sort = "ticket_number";
+// The Tickets tab's sort, open ones first then newest until a column is picked - includes/filter_header.php reads these first
+$sort = "ticket_open";
 $order = "DESC";
 
 // If client_id is in URI then show client Side Bar and client header
@@ -99,9 +102,40 @@ foreach ($phases as $phase) {
         break;
     }
 }
-$ticket_groups = $phases ? array_fill_keys(array_merge(array_keys($phases), [0]), []) : [0 => []];
-foreach ($tickets as $ticket_id => $row) {
-    $ticket_groups[isset($phases[intval($row['phase_id'])]) ? intval($row['phase_id']) : 0][$ticket_id] = $row;
+
+// The Tickets tab: a page of them (includes/filter_header.php - $q, $sort, $order, $record_from, $record_to) under their
+// phases, in the phases' order and those in none last, and how many in all - the rows themselves are $tickets'
+$ticket_sorts = ['ticket_open' => TICKET_OPEN_SQL . " DESC, ticket_number DESC"]
+    + array_intersect_key(ticketListSortSql($order), array_flip(['ticket_number', 'client_name', 'ticket_status', 'user_name', 'ticket_sla', 'ticket_updated_at']));
+if (!isset($ticket_sorts[$sort])) {
+    $sort = 'ticket_open';
+}
+$ticket_search = $q === '' ? '' : "AND (CONCAT(ticket_prefix, ticket_number) LIKE '%$q%' OR ticket_subject LIKE '%$q%' OR client_name LIKE '%$q%'
+    OR ticket_status_name LIKE '%$q%' OR ticket_priority LIKE '%$q%' OR user_name LIKE '%$q%' OR asset_name LIKE '%$q%'
+    OR tickets.ticket_id IN (SELECT ticket_assets.ticket_id FROM ticket_assets JOIN assets AS searched_assets ON searched_assets.asset_id = ticket_assets.asset_id WHERE searched_assets.asset_name LIKE '%$q%'))";
+$page_ticket_ids = [];
+$num_rows = [0];
+if ($tickets) {
+    $sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS tickets.ticket_id FROM tickets
+        LEFT JOIN ticket_statuses ON ticket_status = ticket_status_id
+        LEFT JOIN clients ON ticket_client_id = client_id
+        LEFT JOIN users ON ticket_assigned_to = user_id
+        LEFT JOIN assets ON ticket_asset_id = asset_id
+        " . ($phases ? PROJECT_PHASE_TICKET_JOIN : '') . "
+        WHERE ticket_project_id = $project_id AND ticket_archived_at IS NULL $ticket_scope $ticket_search
+        ORDER BY " . ($phases ? 'ph.project_phase_id IS NULL, ph.project_phase_order, ph.project_phase_id, ' : '') . $ticket_sorts[$sort] . "
+        LIMIT $record_from, $record_to");
+    while ($row = mysqli_fetch_row($sql)) {
+        $page_ticket_ids[] = intval($row[0]);
+    }
+    $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
+}
+$ticket_groups = [];
+foreach ($page_ticket_ids as $ticket_id) {
+    if (isset($tickets[$ticket_id])) {
+        $row = $tickets[$ticket_id];
+        $ticket_groups[isset($phases[intval($row['phase_id'])]) ? intval($row['phase_id']) : 0][$ticket_id] = $row;
+    }
 }
 $can_change_phases = $can_edit && empty($project['project_archived_at']) && projectPhasesReady();
 $can_bill = projectPhaseCanBill();
@@ -110,15 +144,15 @@ $show_client = !$project_client_id;
 foreach ($tickets as $row) {
     $show_client = $show_client || intval($row['ticket_client_id']) !== $project_client_id;
 }
-$last_replies = ticketLastReplies($ticket_ids);
+$last_replies = ticketLastReplies($page_ticket_ids);
 $task_counts = ticketTaskCounts($ticket_ids);
 $hidden_tickets = $stats['tickets'] - count($tickets);
 
-// Time on each ticket
+// Time on each ticket on the page
 $ticket_seconds = [];
-if ($ticket_ids) {
+if ($page_ticket_ids) {
     $sql = mysqli_query($mysqli, "SELECT ticket_reply_ticket_id, SUM(TIME_TO_SEC(ticket_reply_time_worked)) FROM ticket_replies
-        WHERE ticket_reply_ticket_id IN (" . implode(',', $ticket_ids) . ") AND ticket_reply_archived_at IS NULL GROUP BY ticket_reply_ticket_id");
+        WHERE ticket_reply_ticket_id IN (" . implode(',', $page_ticket_ids) . ") AND ticket_reply_archived_at IS NULL GROUP BY ticket_reply_ticket_id");
     while ($row = mysqli_fetch_row($sql)) {
         $ticket_seconds[intval($row[0])] = intval($row[1]);
     }
@@ -378,14 +412,22 @@ echo agentBannersHtml($project_client_id);
             <div class="tab-content">
 
                 <!-- Tickets -->
-                <div class="tab-pane fade" id="project-pane-tickets" role="tabpanel">
+                <div class="tab-pane fade" id="project-pane-tickets" role="tabpanel"<?= isset($_GET['q']) || isset($_GET['sort']) || isset($_GET['page']) ? ' data-project-start="tickets"' : '' ?>>
                     <div class="itflow-asset-pane-bar">
-                        <span class="text-body-secondary small">
-                            <?= $tickets ? 'Open ones first.' : 'No tickets on it yet.' ?>
-                            <?php if ($hidden_tickets > 0) { ?>
-                                <?= $hidden_tickets ?> more belong to clients you can't reach - they still count towards its progress.
-                            <?php } ?>
-                        </span>
+                        <?php if ($tickets) { ?>
+                            <form class="col-lg-5 col-md-7 col-12" action="project.php#tickets" autocomplete="off">
+                                <?php if ($client_url) { ?>
+                                    <input type="hidden" name="client_id" value="<?= $client_id ?>">
+                                <?php } ?>
+                                <input type="hidden" name="project_id" value="<?= $project_id ?>">
+                                <div class="input-group">
+                                    <input type="search" class="form-control" name="q" value="<?= stripslashes(escapeHtml($q)) ?>" placeholder="Search tickets..." title="Number, subject, client, status, priority, who it's assigned to, asset">
+                                    <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
+                                </div>
+                            </form>
+                        <?php } else { ?>
+                            <span class="text-body-secondary small">No tickets on it yet.</span>
+                        <?php } ?>
                         <?php if ($can_edit && $tickets) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>
                                 <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -411,7 +453,10 @@ echo agentBannersHtml($project_client_id);
                             </div>
                         <?php } ?>
                     </div>
-                    <?php if ($tickets) { ?>
+                    <?php if ($hidden_tickets > 0) { ?>
+                        <div class="small text-body-secondary px-3 py-2 border-bottom"><?= $hidden_tickets ?> more belong to clients you can't reach - they still count towards its progress.</div>
+                    <?php } ?>
+                    <?php if ($ticket_groups) { ?>
                         <form id="bulkActions" action="post.php" method="post">
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                             <input type="hidden" name="project_id" value="<?= $project_id ?>">
@@ -422,17 +467,17 @@ echo agentBannersHtml($project_client_id);
                                         <?php if ($can_edit) { ?>
                                             <th class="checkbox-column border-end">
                                                 <div class="form-check">
-                                                    <input class="form-check-input" id="selectAllCheckbox" type="checkbox" onclick="checkAll(this)" title="Select all">
+                                                    <input class="form-check-input" id="selectAllCheckbox" type="checkbox" onclick="checkAll(this)" title="Select all on this page">
                                                 </div>
                                             </th>
                                         <?php } ?>
-                                        <th>Ticket</th>
-                                        <?php if ($show_client) { ?><th>Client</th><?php } ?>
-                                        <th>Status</th>
-                                        <th>Assigned</th>
-                                        <th>Due</th>
+                                        <th><?= sortLink('ticket_number', 'Ticket') ?></th>
+                                        <?php if ($show_client) { ?><th><?= sortLink('client_name', 'Client') ?></th><?php } ?>
+                                        <th><?= sortLink('ticket_status', 'Status') ?></th>
+                                        <th><?= sortLink('user_name', 'Assigned') ?></th>
+                                        <th><?= sortLink('ticket_sla', 'Due') ?></th>
                                         <th>Time</th>
-                                        <th>Activity</th>
+                                        <th><?= sortLink('ticket_updated_at', 'Activity') ?></th>
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -523,7 +568,7 @@ echo agentBannersHtml($project_client_id);
                                 </table>
                             </div>
                         </form>
-                    <?php } else { ?>
+                    <?php } elseif (!$tickets) { ?>
                         <div class="itflow-asset-empty">
                             <i class="fas fa-life-ring fa-2x mb-2 opacity-50"></i>
                             <div>Raise its tickets here, or add ones already raised.</div>
@@ -537,6 +582,13 @@ echo agentBannersHtml($project_client_id);
                             <?php } ?>
                         </div>
                     <?php } ?>
+                    <?php
+                    // Its pages, or nothing matching the search (includes/filter_footer.php)
+                    $empty_state = ['thing' => 'tickets', 'icon' => 'fa-life-ring', 'filtered' => true,
+                        'clear_url' => "project.php?{$client_url}project_id=$project_id#tickets"];
+                    $empty_state_skip = !$tickets;
+                    require "../includes/filter_footer.php";
+                    ?>
                 </div>
 
                 <!-- Tasks, ticket by ticket - drawn the first time the tab is opened (includes/project_tasks.php) -->
@@ -789,7 +841,8 @@ echo agentBannersHtml($project_client_id);
 
 <script>
     /*
-     * The tab last looked at opens again - or the one in the address. Bootstrap
+     * Which tab is open: the address's (#tickets), then the Tickets tab when the
+     * address has its search, sort or page, then the tab last looked at. Bootstrap
      * loads in the footer, so this waits for it.
      */
     document.addEventListener('DOMContentLoaded', function () {
@@ -817,7 +870,8 @@ echo agentBannersHtml($project_client_id);
                 tasks.innerHTML = '<div class="itflow-asset-empty">The tasks couldn\'t be loaded - open the tab again to try.</div>';
             });
         }
-        var start = byName(location.hash.replace('#', '')) || byName(remembered) || tabs[0];
+        var asked = document.querySelector('[data-project-start]');
+        var start = byName(location.hash.replace('#', '')) || (asked && byName(asked.dataset.projectStart)) || byName(remembered) || tabs[0];
         bootstrap.Tab.getOrCreateInstance(start).show();
         if (start.getAttribute('data-project-tab') === 'tasks') {
             loadTasks();

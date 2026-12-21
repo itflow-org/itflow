@@ -2269,6 +2269,40 @@ function ticketSlaBreachedSql() {
             OR tickets.ticket_response_sla_alert_stage = 2 OR tickets.ticket_resolution_sla_alert_stage = 2))";
 }
 
+/*
+ * The ticket lists' ORDER BY for each column they sort by - the Tickets list
+ * (agent/ticket_list.php) and a project's Tickets tab - with $order ASC|DESC
+ * from filter_header.php. Due sorts by urgency - late first (on the first
+ * click), then close to it, then by the nearest deadline, then parked - and
+ * tickets with nothing due always last, whichever way. Late and close are by
+ * the SLA clock running now (ticketSlaState()), so a ticket answered late goes
+ * by its resolution. Each ends on the ticket number, so tickets that tie keep
+ * their place from one page to the next. Needs tickets joined to
+ * ticket_statuses, clients, users and contacts for the columns of theirs.
+ */
+function ticketListSortSql($order) {
+    $next_due = "LEAST(COALESCE(ticket_due_at, '9999-12-31'),
+        COALESCE(IF(ticket_sla_id > 0, CASE WHEN ticket_first_response_at IS NULL THEN ticket_response_due_at ELSE ticket_resolution_due_at END, NULL), '9999-12-31'))";
+    return [
+        'ticket_number' => "ticket_number $order",
+        'ticket_subject' => "ticket_subject $order, ticket_number DESC",
+        'client_name' => "client_name $order, ticket_number DESC",
+        'contact_name' => "contact_name $order, ticket_number DESC",
+        'ticket_billable' => "ticket_invoice_id > 0 $order, ticket_billable $order, ticket_number DESC",
+        'ticket_priority' => "CASE ticket_priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END $order, ticket_number DESC",
+        'ticket_status' => "ticket_status_order $order, ticket_status $order, ticket_number DESC",
+        'user_name' => "ticket_assigned_to = 0 $order, user_name $order, ticket_number DESC",
+        'ticket_updated_at' => "COALESCE(ticket_updated_at, ticket_created_at) $order, ticket_number DESC",
+        'ticket_created_at' => "ticket_created_at $order, ticket_number DESC",
+        'ticket_sla' => "(NOT " . TICKET_OPEN_SQL . " OR (ticket_due_at IS NULL AND ticket_sla_id = 0)) ASC,
+            CASE WHEN " . ticketSlaBreachedSql() . " OR ticket_due_at < NOW() THEN 0
+                WHEN COALESCE(ticket_status_pauses_sla, 0) = 1 THEN 3
+                WHEN ticket_sla_id > 0 AND " . TICKET_SLA_STAGE_SQL . " = 1 THEN 1
+                ELSE 2 END $order,
+            $next_due $order, ticket_number DESC",
+    ];
+}
+
 /** SQL: open, not parked, and the clock running now is close to its deadline. Needs tickets joined to ticket_statuses. */
 function ticketSlaAtRiskSql() {
     return "(tickets.ticket_sla_id > 0 AND " . TICKET_OPEN_SQL . " AND COALESCE(ticket_statuses.ticket_status_pauses_sla, 0) = 0 AND " . TICKET_SLA_STAGE_SQL . " = 1)";
