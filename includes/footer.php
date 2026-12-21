@@ -70,13 +70,18 @@
 <script src="<?= staticFileUrl('/js/http.js') ?>"<?= requestFieldsLimitAttributes() ?>></script>
 
 <!-- Custom js-->
+<?php /* Charts only on the pages that draw them - they set $page_charts (the dashboard, Client Overview, the reports, a managed instance's history) */ ?>
+<?php if (!empty($page_charts)) { ?>
 <script src="<?= staticFileUrl('/libs/chart.js/chart.umd.min.js') ?>"></script>
+<?php } ?>
 <script src="<?= staticFileUrl('/libs/flatpickr/js/flatpickr.min.js') ?>"></script>
-<script src="<?= staticFileUrl('/libs/tinymce/tinymce.min.js') ?>" referrerpolicy="origin"></script>
-<script src="<?= staticFileUrl('/js/tinymce_defaults.js') ?>"></script>
+<?php /* The editor and phone fields - loaded the first time a page or a window has one (itflowLibrary(), js/http.js) */ ?>
+<script>window.itflowLibraries = <?= json_encode([
+    'editor' => [staticFileUrl('/libs/tinymce/tinymce.min.js'), staticFileUrl('/js/tinymce_defaults.js')],
+    'phone' => [staticFileUrl('/libs/intl-tel-input/css/intlTelInput.min.css'), staticFileUrl('/libs/intl-tel-input/js/intlTelInputWithUtils.min.js')],
+]) ?>;</script>
 <script src="<?= staticFileUrl('/js/document_markdown.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/keepalive.js') ?>"></script>
-<script src="<?= staticFileUrl('/libs/intl-tel-input/js/intlTelInputWithUtils.min.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/phone_inputs.js') ?>"></script>
 
 <!-- AdminLTE App -->

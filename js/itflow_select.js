@@ -1349,11 +1349,20 @@
         });
         (tinymce.get() || []).forEach(editorDismisses);
     }
-    // TinyMCE loads after this file - its editors are made once the page has loaded
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', watchEditors);
-    } else {
+    // TinyMCE loads after this file - its editors are made once the page has loaded, or the first time a
+    // page or a window has one on the agent side (itflowLibrary(), js/http.js, which the page loads after
+    // this file). This file comes again with each window, so that is waited for once
+    function watchEditorsSoon() {
         watchEditors();
+        if (typeof itflowLibraryLoaded === 'function' && !window.itflowEditorsAwaited) {
+            window.itflowEditorsAwaited = true;
+            itflowLibraryLoaded('editor', watchEditors);
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', watchEditorsSoon);
+    } else {
+        watchEditorsSoon();
     }
     window.addEventListener('blur', function () {
         // The page loses the focus first; the iframe has it a moment later

@@ -6,14 +6,18 @@ This file documents all notable changes made to ITFlow.
 
 ### Upgrading to 26.12.15
 
-Update from Maintenance > Update as usual - it has one database update: 4.9.2 adds indexes to tickets and ticket replies, which takes a few seconds on a big install.
+Update from Maintenance > Update as usual - it has two database updates: 4.9.2 adds indexes to tickets and ticket replies, and 4.9.3 widens the one on reply dates. On a big install they take a few seconds.
+
+- On nginx, where ITFlow's .htaccess files aren't read, compression is the site's own: add `gzip on;` and `gzip_types text/plain text/css text/javascript application/javascript application/json image/svg+xml;` to its `server` block, as Install by hand now shows.
 
 ### New Features & Updates
 
-- Big installs: pages that read every ticket, reply or sent email to show a count or a short list grew slow with tens of thousands of tickets - up to a second for some. They read only what they show now: Tickets - its counts, a client's tickets and the Closed and All views - an asset's, contact's, location's and service's page and quick look, Services, a quote, Client Overview, every Admin page (the failed email count in its menu), Settings > Ticket, and the Time by Technician, Ticket Summary and Time Detail by Client reports.
+- Big installs: pages that read every ticket, reply or sent email to show a count or a short list grew slow with tens of thousands of tickets - up to a second for some. They read only what they show now: Tickets - its counts, a client's tickets and the Closed and All views - an asset's, contact's, location's and service's page and quick look, Services, a quote, Client Overview, every Admin page (the failed email count in its menu), Settings > Ticket, and the Time by Technician, Ticket Summary, Time Detail by Client and Client Profitability reports.
 - Debug: PHP has an OPcache check. OPcache keeps ITFlow's code compiled between pages - without it every page takes many times longer - so it warns when OPcache isn't installed, is off or is full, and suggests a bigger strings buffer when that is full.
 - AI: while ITFlow waits on an AI provider - a reword, a summary, a draft or a briefing - your other tabs and pages no longer wait with it. They used to hang until the answer came back.
 - Every page asks the database fewer times - 12 to 18 fewer - with the menu's counts asked for in one go. It counts most with the database on another server.
+- Pages without an editor, a chart or a phone field no longer load what those need. The editor, the charts and the phone fields' country picker come with the first page or window that has one, so each page has about half the script to run - around 40 ms less a page on a fast PC, and over 100 ms on a slow one.
+- On Apache, ITFlow compresses its pages, scripts, styles and JSON where the web server doesn't already - a page comes down at a fifth of its size or less, scripts and styles at a third.
 
 ### Developer Updates
 
@@ -26,6 +30,9 @@ Update from Maintenance > Update as usual - it has one database update: 4.9.2 ad
 - `withoutSession(callable $call)` (functions/request.php) is `rmmWithoutSession()`, moved and renamed - the RMM calls use it as before - and `callAiApi()` (functions/ai.php) waits on the provider inside it, so a page from the same browser doesn't queue on the session meanwhile. `ticket_pulse`, `notifications_feed` and `notifications_count` in agent/ajax.php let go of the session first, as `phone_pop` does.
 - includes/check_login.php defines `CURRENT_DATABASE_VERSION` from the read in includes/inc_set_timezone.php, which takes `config_current_database_version` with `config_timezone`, so the `*Ready()` checks load_user_session.php makes don't each ask for it; load_global_settings.php defines it only where it isn't, and reads the switches later updates added (3.9.4's modules, 3.9.5's and 3.9.6's Knowledge Base, 4.5.9's Timesheets) in one statement. `poReady()` (functions/purchase_orders.php) goes by the database version rather than `SHOW TABLES`.
 - agent/includes/get_side_nav_counts.php reads its seven plain counts in one statement of subqueries, and agent/includes/inc_all_client.php the fourteen of a client's menu.
+- Database 4.9.3: `ticket_replies.ticket_reply_created_at` (4.9.2) widened to (`ticket_reply_created_at`, `ticket_reply_ticket_id`, `ticket_reply_by`, `ticket_reply_time_worked`, `ticket_reply_archived_at`), made again only where it isn't that; db.sql has it. Client Profitability's hours and `laborProfitAdd()` (functions/labor_cost.php) add up the time by ticket - and agent and day - in a derived table read off it alone, then join tickets and clients: the same figures, where every reply in the period was read with its text.
+- includes/footer.php loads Chart.js only for a page that sets `$page_charts` - the dashboard, Client Overview, the reports (agent/reports/includes/inc_report.php) and a managed instance's history - and names TinyMCE with js/tinymce_defaults.js, and intl-tel-input's stylesheet and script, in `window.itflowLibraries`. `itflowLibrary(name)` (js/http.js) loads one once (again after a failed load), in order, the first time a page or a window has an editor - `itflowInit()` (js/app.js) runs again once it is in - or a phone field (`initPhoneInputs()`, js/phone_inputs.js). `itflowLibraryLoaded(name, fn)` runs fn when it arrives, without asking for it: js/document_markdown.js's Markdown paste and js/itflow_select.js's editor watch hook in with it, and agent/js/ticket_reply_extras.js's drafts wait for the editor meanwhile. includes/header.php no longer links intl-tel-input's stylesheet.
+- .htaccess has `AddOutputFilterByType DEFLATE` for text/html, text/plain, text/css, text/javascript, application/javascript, application/json and image/svg+xml, inside `<IfModule mod_deflate.c>` and `<IfModule mod_filter.c>`.
 
 ## [26.12.14]
 

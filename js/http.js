@@ -469,3 +469,49 @@ function itflowJsonPost(payload) {
 function itflowPostForm(url, data) {
     return itflowPost(url, data);
 }
+
+/*
+ * Libraries a page loads the first time it has a use for them - the editor (TinyMCE) and phone
+ * fields (intl-tel-input) - where every page used to load and start them: includes/footer.php names
+ * their files in window.itflowLibraries. itflowLibrary(name) loads them once, in order, and resolves
+ * when they are in; itflowLibraryLoaded(name, fn) runs fn then, without asking for them - for what
+ * hooks into one as it arrives (js/document_markdown.js). This file comes again with each window
+ * opened, so what is loading is kept on window.
+ */
+function itflowLibrary(name) {
+    window.itflowLibraryLoads = window.itflowLibraryLoads || {};
+    if (!window.itflowLibraryLoads[name]) {
+        window.itflowLibraryLoads[name] = ((window.itflowLibraries || {})[name] || []).reduce(function (chain, src) {
+            return chain.then(function () {
+                return new Promise(function (resolve, reject) {
+                    const style = /\.css(\?|$)/.test(src);
+                    const tag = document.createElement(style ? 'link' : 'script');
+                    if (style) {
+                        tag.rel = 'stylesheet';
+                        tag.href = src;
+                    } else {
+                        tag.src = src;
+                        tag.referrerPolicy = 'origin';
+                    }
+                    tag.onload = resolve;
+                    tag.onerror = reject;
+                    document.head.appendChild(tag);
+                });
+            });
+        }, Promise.resolve()).then(function () {
+            document.dispatchEvent(new CustomEvent('itflow:library', { detail: name }));
+        }, function (error) {
+            delete window.itflowLibraryLoads[name]; // Asked for again by the next window that has a use for it
+            throw error;
+        });
+    }
+    return window.itflowLibraryLoads[name];
+}
+
+function itflowLibraryLoaded(name, fn) {
+    document.addEventListener('itflow:library', function (e) {
+        if (e.detail === name) {
+            fn();
+        }
+    });
+}

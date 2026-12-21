@@ -669,7 +669,9 @@
             && /white-space:\s*pre/i.test(html);
     }
 
-    if (window.tinymce) {
+    // Pasting Markdown into an editor. The agent side loads the editor the first time a page or a window has
+    // one (itflowLibrary(), js/http.js), so this waits for it there
+    function markdownPaste() {
         tinymce.on('AddEditor', function (added) {
             var editor = added.editor;
             var element = editor.getElement ? editor.getElement() : null;
@@ -708,5 +710,10 @@
                 });
             }, true);
         });
+    }
+    if (window.tinymce) {
+        markdownPaste();
+    } else if (typeof itflowLibraryLoaded === 'function') {
+        itflowLibraryLoaded('editor', markdownPaste);
     }
 })();

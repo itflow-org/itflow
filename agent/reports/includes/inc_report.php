@@ -14,3 +14,6 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/check_login.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/page_title.php';
 
 enforceUserPermission('module_reporting');
+
+// The charts are drawn with Chart.js, which the footer loads for pages that say so
+$page_charts = true;

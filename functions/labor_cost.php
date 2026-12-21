@@ -177,14 +177,16 @@ function laborProfitAdd(array &$clients, callable $client, array $period, $with_
     $rates = laborCostRates();
     $default = laborCostDefault();
     if ($with_tickets) {
-        $sql = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation, ticket_reply_by AS user_id, DATE(ticket_reply_created_at) AS d,
-                SUM(TIME_TO_SEC(ticket_reply_time_worked)) AS s
-            FROM ticket_replies
-            JOIN tickets ON ticket_reply_ticket_id = ticket_id
+        // By ticket, agent and day first, from the replies' ticket_reply_created_at index alone, as the report's hours are
+        $sql = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation, logged.user_id, logged.d, SUM(logged.s) AS s
+            FROM (SELECT ticket_reply_ticket_id, ticket_reply_by AS user_id, DATE(ticket_reply_created_at) AS d, SUM(TIME_TO_SEC(ticket_reply_time_worked)) AS s
+                FROM ticket_replies
+                WHERE ticket_reply_archived_at IS NULL AND ticket_reply_time_worked IS NOT NULL AND " . reportRangeSql('ticket_reply_created_at', $period) . "
+                GROUP BY ticket_reply_ticket_id, ticket_reply_by, DATE(ticket_reply_created_at)) AS logged
+            JOIN tickets ON logged.ticket_reply_ticket_id = ticket_id
             JOIN clients ON ticket_client_id = client_id
-            WHERE ticket_reply_archived_at IS NULL AND ticket_reply_time_worked IS NOT NULL
-            AND " . reportRangeSql('ticket_reply_created_at', $period) . " $scope
-            GROUP BY client_id, client_name, client_abbreviation, ticket_reply_by, DATE(ticket_reply_created_at)");
+            WHERE 1 = 1 $scope
+            GROUP BY client_id, client_name, client_abbreviation, logged.user_id, logged.d");
         while ($row = mysqli_fetch_assoc($sql)) {
             $id = $client($row);
             $seconds = intval($row['s']);

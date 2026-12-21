@@ -629,7 +629,13 @@ function itflowInit() {
 
     // The editor isn't loaded everywhere this file is - setup/index.php has none -
     // and a bare tinymce there threw before the password eyes and copy buttons below
-    // were wired up. Where it is absent the four inits have nothing to do.
+    // were wired up. Where it is absent the inits have nothing to do. The agent side
+    // loads it the first time a page or a window has one (itflowLibrary(), js/http.js),
+    // and this runs again once it is in.
+    if (typeof tinymce === 'undefined' && window.itflowLibraries && typeof itflowLibrary === 'function'
+        && document.querySelector('.tinymce-simple, .tinymce, .tinymce-document, .tinymce-page, .tinymceTicket, .tinymceRedact')) {
+        itflowLibrary('editor').then(itflowInit);
+    }
     const itflowTinyMce = typeof tinymce !== 'undefined' ? tinymce : { init: function () {} };
 
     // Initialize TinyMCE

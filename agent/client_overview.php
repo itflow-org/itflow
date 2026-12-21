@@ -744,7 +744,9 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
 </div>
 
 
-<?php require_once "../includes/footer.php"; ?>
+<?php
+$page_charts = (bool) $chart_data; // Chart.js in the footer, for js/client_overview.js
+require_once "../includes/footer.php"; ?>
 
 <?php if ($chart_data) { ?>
     <script>window.itflowClientOverviewData = <?= json_encode($chart_data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>;</script>

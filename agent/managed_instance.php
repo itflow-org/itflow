@@ -988,8 +988,9 @@ if ($error_count > 0) {
 <?php } ?>
 
 <?php
-require_once "../includes/footer.php";
 // The History card's charts - drawn by the reports' chart code, after Chart.js in the footer
-if (!empty($history['since'])) { ?>
+$page_charts = !empty($history['since']);
+require_once "../includes/footer.php";
+if ($page_charts) { ?>
     <script src="<?= staticFileUrl('/js/reports.js') ?>"></script>
 <?php }

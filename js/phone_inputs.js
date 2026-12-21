@@ -45,6 +45,11 @@
  */
 function initPhoneInputs() {
     if (typeof window.intlTelInput !== 'function') {
+        // The agent side loads the library the first time a page or a window has a phone field
+        // (itflowLibrary(), js/http.js); the portal and setup load it with the page
+        if (window.itflowLibraries && typeof itflowLibrary === 'function' && document.querySelector('input[data-itflow-phone]')) {
+            itflowLibrary('phone').then(initPhoneInputs);
+        }
         return;
     }
 

@@ -5488,7 +5488,7 @@ CREATE TABLE `ticket_replies` (
   KEY `ticket_reply_ticket_id` (`ticket_reply_ticket_id`,`ticket_reply_archived_at`),
   KEY `ticket_reply_by` (`ticket_reply_by`,`ticket_reply_created_at`),
   KEY `ticket_reply_work_start` (`ticket_reply_work_start`),
-  KEY `ticket_reply_created_at` (`ticket_reply_created_at`)
+  KEY `ticket_reply_created_at` (`ticket_reply_created_at`,`ticket_reply_ticket_id`,`ticket_reply_by`,`ticket_reply_time_worked`,`ticket_reply_archived_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

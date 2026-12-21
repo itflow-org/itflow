@@ -21,3 +21,11 @@ RedirectMatch 401 ^/(\.git|\.github|config\.php)
     Header set Cache-Control "max-age=604800"
   </ElseIf>
 </IfModule>
+
+# Compression for what ITFlow sends as text - its pages, scripts, styles, JSON and SVG pictures - where the web server
+# doesn't already compress them. A page comes down at a fifth or less of its size.
+<IfModule mod_deflate.c>
+  <IfModule mod_filter.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json image/svg+xml
+  </IfModule>
+</IfModule>

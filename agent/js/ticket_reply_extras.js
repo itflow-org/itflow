@@ -135,12 +135,13 @@
             replyBox.dataset.draftKept = '1';
         }
 
+        // The editor may still be loading (itflowLibrary(), js/http.js) - waited for as for one starting up
         var tries = 0;
         (function waitForEditor() {
             if (watchEditor()) {
                 return;
             }
-            if (!window.tinymce || ++tries > 50) {
+            if ((!window.tinymce && !window.itflowLibraries) || ++tries > 50) {
                 var textarea = document.getElementById('ticket_reply');
                 if (textarea) {
                     lastSaved = textarea.value;
