@@ -223,16 +223,16 @@ function incomeImportPickInvoices(array $invoices, $amount) {
 }
 
 /**
- * The names to look for in a deposit's text - id => ' its words ', the
+ * The names to look for in a line's text - id => ' its words ', the
  * longest first, from expenseImportWords() (so "Ravenwood Dental Group, LLC"
- * is " ravenwood dental group ").
+ * is " ravenwood dental group "). One shorter than $shortest letters is left out.
  */
-function incomeImportNameWords(array $names) {
+function incomeImportNameWords(array $names, $shortest = 4) {
     $out = [];
     foreach ($names as $id => $name) {
         $words = implode(' ', expenseImportWords($name));
         // Too short to look for - unless it has a digit, as 3M does
-        if (mb_strlen($words) >= 4 || preg_match('/\p{N}/u', $words)) {
+        if (mb_strlen($words) >= $shortest || preg_match('/\p{N}/u', $words)) {
             $out[$id] = " $words ";
         }
     }
@@ -240,11 +240,15 @@ function incomeImportNameWords(array $names) {
     return $out;
 }
 
-/** The id of the name that appears in a line's words - whole, or its first words with the last cut short ("RAVENWOOD DENTAL GRP"). 0 for none. */
+/**
+ * The id of the name that appears in a line's words - whole, or its first words with the last cut short ("RAVENWOOD DENTAL GRP") -
+ * a name of two letters, as HP is, only as the line's first word. 0 for none.
+ */
 function incomeImportNameMatch(array $line_words, array $name_words) {
     $text = ' ' . implode(' ', $line_words) . ' ';
     foreach ($name_words as $id => $words) {
-        if (strpos($text, $words) !== false) {
+        $at = strpos($text, $words);
+        if ($at === 0 || ($at !== false && !preg_match('/^ \p{L}{2} $/u', $words))) {
             return $id;
         }
     }

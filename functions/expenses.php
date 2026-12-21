@@ -227,7 +227,7 @@ function expenseVendors($keep_id = 0) {
     global $mysqli;
     $keep_id = intval($keep_id);
     $vendors = [];
-    $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_description, vendor_archived_at FROM vendors
+    $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_description, vendor_archived_at, vendor_template_id FROM vendors
         WHERE " . vendorOursSql() . " AND (vendor_archived_at IS NULL OR vendor_id = $keep_id)
         ORDER BY vendor_favorite DESC, vendor_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {

@@ -441,6 +441,47 @@ if (isset($_GET['delete_vendor'])) {
 
 }
 
+/*
+ * Vendors merged into the one to keep (agent/modals/vendor/vendor_merge.php, functions/vendor.php vendorMerge()) - all
+ * ours, or all one client's. It takes what deleting one does.
+ */
+if (isset($_POST['merge_vendors'])) {
+
+    validateCSRFToken();
+
+    $into = vendorForRequest($_POST['into_vendor_id'] ?? 0, 3);
+    $into_id = intval($into['vendor_id']);
+    $merging = [];
+    foreach (array_unique(array_map('intval', array_filter((array) ($_POST['vendor_ids'] ?? []), 'is_scalar'))) as $from_id) {
+        if ($from_id !== $into_id && ($from = vendorRow($from_id)) && vendorClientId($from['vendor_client_id']) === vendorClientId($into['vendor_client_id'])) {
+            $merging[] = $from;
+        }
+    }
+    if (!$merging || $into['vendor_archived_at']) {
+        flashAlert('Pick another vendor on the same list to merge into', 'error');
+        redirect();
+    }
+
+    foreach ($merging as $from) {
+        $from_id = intval($from['vendor_id']);
+        $moved = vendorKeptText(vendorKeptCounts([$from_id])[$from_id]);
+        vendorMerge($from_id, $into_id);
+        logAudit("Vendor", "Merge", "$session_name merged vendor " . escapeSql($from['vendor_name']) . ", added " . formatDate($from['vendor_created_at']) . ", into " . escapeSql($into['vendor_name']) . ($moved !== '' ? " - $moved" : ''), $client_id, $into_id);
+    }
+
+    $name = '<strong>' . escapeHtml($into['vendor_name']) . '</strong>';
+    if (count($merging) > 1) {
+        flashAlert('Merged <strong>' . count($merging) . "</strong> vendors into $name");
+    } elseif (mb_strtolower(trim($from['vendor_name'])) === mb_strtolower(trim($into['vendor_name']))) {
+        flashAlert("Merged the two $name vendors" . ($moved !== '' ? " - $moved moved" : ''));
+    } else {
+        flashAlert('<strong>' . escapeHtml($from['vendor_name']) . "</strong> merged into $name" . ($moved !== '' ? " - $moved moved" : ''));
+    }
+
+    redirect('vendor.php?' . ($client_id ? "client_id=$client_id&" : '') . "vendor_id=$into_id");
+
+}
+
 if (isset($_POST['bulk_archive_vendors'])) {
 
     validateCSRFToken();

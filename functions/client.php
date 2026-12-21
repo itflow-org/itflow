@@ -265,9 +265,9 @@ function clientMerge($from_id, $into_id) {
             $notes[] = "$unbilled " . ($unbilled === 1 ? "ticket not invoiced yet isn't" : "tickets not invoiced yet aren't") . " billable any more - your own company's client record isn't billed";
         }
         // And its vendors are ours - it has none of its own (vendorsMoveToOurs(), functions/vendor.php)
-        $moved = vendorsMoveToOurs($into, $twice);
+        $moved = vendorsMoveToOurs($into, $same);
         if ($moved) {
-            $notes[] = "$moved " . ($moved === 1 ? 'vendor is' : 'vendors are') . " your own now - your own company's client record has none of its own" . ($twice ? '; ' . vendorsTwiceText($twice, true) : '');
+            $notes[] = "$moved " . ($moved === 1 ? 'vendor is' : 'vendors are') . " your own now - your own company's client record has none of its own" . ($same ? '; ' . vendorsSameText($same, true) : '');
         }
     }
 
@@ -421,8 +421,8 @@ function clientDeleteForGood($client_id) {
 /**
  * What making a client your own would change, or leave running: its billable tickets not invoiced yet ('tickets'), its
  * billable recurring tickets ('recurring'), its vendors ('vendors'), its recurring invoices switched on ('invoices') and
- * its active contracts ('contracts') - [client id => [kind => how many]], a client with none left out - and 'same', the
- * names of its vendors that one of yours has too. $client_ids: only these.
+ * its active contracts ('contracts') - [client id => [kind => how many]], a client with none left out - and 'same', those
+ * of its vendors that you have already (vendorsNamedAsOurs(), functions/vendor.php). $client_ids: only these.
  */
 function ownClientPickCounts(array $client_ids = []) {
     global $mysqli;
@@ -443,9 +443,8 @@ function ownClientPickCounts(array $client_ids = []) {
             $counts[intval($row[0])][$kind] = intval($row[1]);
         }
     }
-    // Its vendors with the name of one of yours - 'same', their names (vendorsNamedAsOurs(), functions/vendor.php)
-    foreach (vendorsNamedAsOurs($ids) as $client_id => $names) {
-        $counts[$client_id]['same'] = $names;
+    foreach (vendorsNamedAsOurs($ids) as $client_id => $same) {
+        $counts[$client_id]['same'] = $same;
     }
     return $counts;
 }
@@ -477,8 +476,8 @@ function ownClientPickWords(array $counts, $whose = 'its') {
         $does[] = 'turns Billable off on ' . $who() . ' ' . implode(' and ', array_filter([$tickets !== '' ? "$tickets not invoiced yet" : '', $recurring]));
     }
     if ($vendors !== '') {
-        // Those with the name of one of yours end up there twice - named, as vendors can't be merged
-        $does[] = 'moves ' . $who() . " $vendors to yours" . (!empty($counts['same']) ? ' - ' . vendorsTwiceText($counts['same']) : '');
+        // Those you have already are merged into yours - named, as it can't be undone
+        $does[] = 'moves ' . $who() . " $vendors to yours" . (!empty($counts['same']) ? ' - ' . vendorsSameText($counts['same']) : '');
     }
     return [
         'does' => implode(', and ', $does),

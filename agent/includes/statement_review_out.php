@@ -153,6 +153,8 @@ $states = [
                                     <span class="small text-body-secondary" title="Picked for this merchant before"><i class="fas fa-magic me-1"></i>as last time</span>
                                 <?php } elseif ($line['matched'] === 'name') { ?>
                                     <span class="small text-body-secondary" title="The vendor's name is in the line"><i class="fas fa-link me-1"></i>by name</span>
+                                <?php } elseif ($line['matched'] === 'template') { ?>
+                                    <span class="small text-body-secondary" title="A vendor template's name is in the line - the new vendor gets its support details"><i class="fas fa-puzzle-piece me-1"></i>from a template</span>
                                 <?php } ?>
                                 <?php if ($line['reference'] !== '') { ?><span class="small text-body-secondary ms-1">#<?= escapeHtml($line['reference']) ?></span><?php } ?>
                             </div>

@@ -15,7 +15,9 @@
  * merchant last time (expense_import_rules, keyed on the start of the
  * cleaned-up description), then by one of our vendors' names appearing in
  * it, with the category and client that came with it, or the vendor's last
- * category. Lines with no match suggest a new vendor named from the text.
+ * category. After those by a vendor template's name in it - our vendor made
+ * from it, or a new one with its support details. Lines with no match suggest
+ * a new vendor named from the text.
  *
  * Every line has a key (expense_import_key) from the account, date, amount,
  * text and which repeat of those it is in the file, so the same statement
@@ -410,10 +412,11 @@ function expenseImportNoiseWords() {
 /**
  * A description's words for matching - lowercase, the card, store and payment noise taken out. Digits go - store,
  * phone and order numbers - but a word that starts with them and ends in letters is kept whole: a name like 20i,
- * 3M or 1Password.
+ * 3M or 1Password. Letters either side of an & are one word - AT&T is att, B&H bh.
  */
 function expenseImportWords($description) {
     $text = mb_strtolower((string) $description);
+    $text = preg_replace('/\b(\p{L}{1,2})\s?&\s?(\p{L}{1,2})\b/u', '$1$2', $text);
     $text = preg_replace('/\b(sq|tst|sp|pp|paypal|dd|ckc|cke|fsp|py)\s?\*\s?/u', ' ', $text);
     $text = preg_replace('/\*\S*/u', ' ', $text);
     $text = preg_replace('/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/u', ' ', $text);
@@ -493,24 +496,27 @@ function expenseImportRules() {
     return $rules;
 }
 
+/** The current vendor templates - [id => row] - a line with no vendor of ours in it is looked up in (expenseImportMatch()), and a new vendor by its name is made from (expenseImportSave()). */
+function expenseImportTemplates() {
+    global $mysqli;
+    return array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT * FROM vendor_templates WHERE vendor_template_archived_at IS NULL ORDER BY vendor_template_name ASC"), MYSQLI_ASSOC), null, 'vendor_template_id');
+}
+
 /**
  * Match each line to a vendor - sets key (the match key), vendor_id,
- * category_id, client_id, billable, matched ('rule', 'name' or '') and
- * new_vendor (a name to make one with when nothing matched).
+ * category_id, client_id, billable, matched ('rule', 'name', 'template' for a
+ * new vendor from one, or '') and new_vendor (a name to make one with when
+ * nothing matched).
  */
 function expenseImportMatch(array $lines) {
     $rules = expenseImportRules();
     uksort($rules, function ($a, $b) { return mb_strlen($b) <=> mb_strlen($a); });
     $defaults = expenseVendorDefaults();
-    $vendor_words = [];
-    foreach (expenseVendors() as $vendor_id => $vendor) {
-        $words = implode(' ', expenseImportWords($vendor['vendor_name']));
-        // Too short to look for - unless it has a digit, as 3M does
-        if (mb_strlen($words) >= 3 || preg_match('/\p{N}/u', $words)) {
-            $vendor_words[$vendor_id] = " $words ";
-        }
-    }
-    uasort($vendor_words, function ($a, $b) { return mb_strlen($b) <=> mb_strlen($a); });
+    $vendors = expenseVendors();
+    $vendor_words = incomeImportNameWords(array_column($vendors, 'vendor_name', 'vendor_id'), 2);
+    $templates = expenseImportTemplates();
+    $template_words = incomeImportNameWords(array_column($templates, 'vendor_template_name', 'vendor_template_id'), 2);
+    $made_from = array_column(array_reverse($vendors), 'vendor_id', 'vendor_template_id');
 
     foreach ($lines as $i => $line) {
         $key = expenseImportMatchKey($line['match_text'] ?? $line['description']);
@@ -533,43 +539,18 @@ function expenseImportMatch(array $lines) {
             $line['matched'] = 'rule';
         } else {
             $line_words = expenseImportWords($line['match_text'] ?? $line['description']);
-            $text = ' ' . implode(' ', $line_words) . ' ';
-            foreach ($vendor_words as $vendor_id => $words) {
-                if (strpos($text, $words) !== false) {
-                    $line['vendor_id'] = $vendor_id;
-                    $line['matched'] = 'name';
-                    break;
-                }
+            $line['vendor_id'] = incomeImportNameMatch($line_words, $vendor_words);
+            $template_id = $line['vendor_id'] ? 0 : incomeImportNameMatch($line_words, $template_words);
+            if ($template_id) {
+                $line['vendor_id'] = intval($made_from[$template_id] ?? 0);
+                $line['new_vendor'] = $line['vendor_id'] ? '' : $templates[$template_id]['vendor_template_name'];
             }
-            // "THREE RIVERS COLO" for Three Rivers Colocation - the words in order, the last one cut short
-            if (!$line['vendor_id']) {
-                foreach ($vendor_words as $vendor_id => $words) {
-                    $want = explode(' ', trim($words));
-                    if (count($want) < 2) {
-                        continue;
-                    }
-                    for ($at = 0; $at < count($line_words); $at++) {
-                        $ok = 0;
-                        foreach ($want as $j => $word) {
-                            $have = $line_words[$at + $j] ?? null;
-                            if ($have === null || !($have === $word || (mb_strlen($have) >= 3 && strpos($word, $have) === 0))) {
-                                break;
-                            }
-                            $ok++;
-                        }
-                        if ($ok >= 2 && ($ok === count($want) || !isset($line_words[$at + $ok]) || $ok >= 3)) {
-                            $line['vendor_id'] = $vendor_id;
-                            $line['matched'] = 'name';
-                            break 2;
-                        }
-                    }
-                }
-            }
+            $line['matched'] = $line['vendor_id'] ? 'name' : ($template_id ? 'template' : '');
         }
         if ($line['vendor_id'] && !$line['category_id'] && isset($defaults[$line['vendor_id']])) {
             $line['category_id'] = $defaults[$line['vendor_id']]['category'];
         }
-        if (!$line['vendor_id']) {
+        if (!$line['vendor_id'] && $line['new_vendor'] === '') {
             $line['new_vendor'] = expenseImportVendorName($line['match_text'] ?? $line['description']);
         }
         $lines[$i] = $line;
@@ -738,8 +719,12 @@ function expenseImportSave(array $import, array $picks, &$error = '') {
             'billable' => intval(!empty($pick['billable']) && $client > 0 && $line['amount'] > 0)];
     }
 
-    // New vendors - one per name, or the one of ours already called that
+    // New vendors - one per name, or the one of ours already called that - from the vendor template with its name, when there is one
     $made = 0;
+    $templates = [];
+    foreach (expenseImportTemplates() as $template) {
+        $templates[mb_strtolower(trim($template['vendor_template_name']))] = $template;
+    }
     $by_name = [];
     foreach ($vendors as $vendor_id => $vendor) {
         $by_name[mb_strtolower(trim($vendor['vendor_name']))] = $vendor_id;
@@ -754,9 +739,12 @@ function expenseImportSave(array $import, array $picks, &$error = '') {
             if ($existing) {
                 $by_name[$name_key] = intval($existing[0]);
             } else {
-                mysqli_query($mysqli, "INSERT INTO vendors SET " . vendorFormSet(['name' => $item['new_vendor'], 'description' => 'Added from a statement import']) . ", vendor_client_id = 0");
+                $template = $templates[$name_key] ?? null;
+                $fields = $template ? vendorTemplateFormFields($template) : ['name' => $item['new_vendor'], 'description' => 'Added from a statement import'];
+                mysqli_query($mysqli, "INSERT INTO vendors SET " . vendorFormSet($fields) . ", vendor_client_id = 0");
                 $by_name[$name_key] = mysqli_insert_id($mysqli);
-                logAudit('Vendor', 'Create', escapeSql(stripslashes((string) ($GLOBALS['session_name'] ?? 'ITFlow')) . " created vendor {$item['new_vendor']} from a statement import"), 0, $by_name[$name_key]);
+                vendorAccountManagerSave($by_name[$name_key], $fields);
+                logAudit('Vendor', 'Create', escapeSql(stripslashes((string) ($GLOBALS['session_name'] ?? 'ITFlow')) . " created vendor {$fields['name']} from " . ($template ? 'a template in ' : '') . "a statement import"), 0, $by_name[$name_key]);
                 $made++;
             }
         }

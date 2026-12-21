@@ -403,6 +403,12 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                 </a>
                                 <div class="dropdown-divider"></div>
                             <?php } ?>
+                            <?php if ($can_delete) {
+                                // The same vendor added twice - everything moves to the one kept ?>
+                                <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/vendor/vendor_merge.php?vendor_ids[]=<?= $vendor_id ?>">
+                                    <i class="fas fa-fw fa-compress-alt me-2"></i>Merge into Another Vendor
+                                </a>
+                            <?php } ?>
                             <?php if ($vendor_archived_at) { ?>
                                 <a class="dropdown-item" href="post.php?restore_vendor=<?= $vendor_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore

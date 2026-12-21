@@ -258,6 +258,11 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="vendor" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
                                     <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                 </a>
+                                <?php if ($can_delete) { ?>
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/vendor/vendor_merge.php" data-bulk="true">
+                                        <i class="fas fa-fw fa-compress-alt text-secondary me-2"></i>Merge into One
+                                    </a>
+                                <?php } ?>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>
                                     <button class="dropdown-item text-info" type="submit" form="bulkActions" name="bulk_restore_vendors">
@@ -454,6 +459,12 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                                             </a>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
+                                        <?php if ($can_delete) {
+                                            // The same vendor added twice - everything moves to the one kept ?>
+                                            <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/vendor/vendor_merge.php?vendor_ids[]=<?= $vendor_id ?>">
+                                                <i class="fas fa-fw fa-compress-alt me-2"></i>Merge into Another Vendor
+                                            </a>
+                                        <?php } ?>
                                         <?php if ($vendor_archived_at) { ?>
                                             <a class="dropdown-item" href="post.php?restore_vendor=<?= $vendor_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore

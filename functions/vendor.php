@@ -17,8 +17,9 @@
  * accounts and contacts. A client's are the client module's.
  *
  * Your own company's client record (clientIsOwn()) has no vendors of its own:
- * one added there is one of ours, and those on it are moved to ours - no client -
- * when it is picked, or a client is merged into it (vendorsMoveToOurs()). One list,
+ * one added there is one of ours, and those on it are moved to ours - no client,
+ * merged into the same one of ours when there is one (vendorMerge()) - when it is
+ * picked, or a client is merged into it (vendorsMoveToOurs()). One list,
  * on the main menu's Vendors and on that record; vendorOursSql() still counts one
  * left on it as ours. Its assets, licenses, tickets, credentials, documents, files
  * and services use ours (vendorForClientSql()), and one of ours shows what that
@@ -82,48 +83,81 @@ function vendorForClientSql($client_id, $column = 'vendor_client_id') {
 }
 
 /**
- * A client's vendors with the name of one of ours - made ours (vendorsMoveToOurs()), each is there twice, and two vendors
- * can't be merged, so whoever moves them is told which. [client id => their names, as text]. $client_ids: only these clients.
+ * A client's current vendors with the name of one of ours, for when they are made ours (vendorsMoveToOurs()) -
+ * [client id => ['merge' => [their vendor id => [our vendor id, name]], 'twice' => [names]]]. 'merge' is the same vendor
+ * there twice, so it goes into ours; 'twice' has another account number than ours - another account - and stays beside it.
+ * $client_ids: only these clients.
  */
 function vendorsNamedAsOurs(array $client_ids = []) {
     global $mysqli;
     $ids = array_values(array_filter(array_map('intval', $client_ids)));
     $named = [];
-    $sql = mysqli_query($mysqli, "SELECT DISTINCT theirs.vendor_client_id, theirs.vendor_name FROM vendors theirs
+    $sql = mysqli_query($mysqli, "SELECT theirs.vendor_id, theirs.vendor_client_id, theirs.vendor_name, ours.vendor_id,
+            theirs.vendor_account_number <> '' AND ours.vendor_account_number <> '' AND theirs.vendor_account_number <> ours.vendor_account_number AS other_account
+        FROM vendors theirs
         JOIN vendors ours ON ours.vendor_client_id = 0 AND ours.vendor_archived_at IS NULL AND ours.vendor_name = theirs.vendor_name
         WHERE theirs.vendor_archived_at IS NULL AND theirs.vendor_client_id " . ($ids ? 'IN (' . implode(',', $ids) . ')' : '> 0') . "
-        ORDER BY theirs.vendor_name ASC");
+        ORDER BY theirs.vendor_name ASC, theirs.vendor_id ASC, ours.vendor_id ASC");
     while ($row = mysqli_fetch_row($sql)) {
-        $named[intval($row[0])][] = html_entity_decode((string) $row[1], ENT_QUOTES, 'UTF-8');
+        $client_id = intval($row[1]);
+        $name = html_entity_decode((string) $row[2], ENT_QUOTES, 'UTF-8');
+        $named += [$client_id => ['merge' => [], 'twice' => []]];
+        if (!intval($row[4])) {
+            $named[$client_id]['merge'] += [intval($row[0]) => [intval($row[3]), $name]];
+            unset($named[$client_id]['twice'][intval($row[0])]);
+        } elseif (!isset($named[$client_id]['merge'][intval($row[0])])) {
+            $named[$client_id]['twice'][intval($row[0])] = $name;
+        }
     }
     return $named;
 }
 
-/** vendorsNamedAsOurs() names in words - before the move, "Comcast is already one of yours, so it will be there twice"; $after it, "Comcast is there twice now". Up to three named. */
-function vendorsTwiceText(array $names, $after = false) {
+/** Names as they read in a sentence - "Apple, Google and HP", or the first three and how many more. */
+function vendorNamesText(array $names) {
     $names = array_values($names);
     $more = count($names) - 3;
     $shown = array_slice($names, 0, 3);
     if ($more > 0) {
         $shown[] = "$more more";
     }
-    $list = count($shown) > 1 ? implode(', ', array_slice($shown, 0, -1)) . ' and ' . end($shown) : (string) ($shown[0] ?? '');
-    $one = count($names) === 1;
-    if ($after) {
-        return $list . ($one ? ' is there twice now' : ' are each there twice now');
-    }
-    return $list . ($one ? ' is already one of yours, so it will be there twice' : ' are already yours, so each will be there twice');
+    return count($shown) > 1 ? implode(', ', array_slice($shown, 0, -1)) . ' and ' . end($shown) : (string) ($shown[0] ?? '');
 }
 
-/** A client's vendors made ours - no client - as your own company's client record has none of its own. How many; $twice - those now there twice (vendorsNamedAsOurs()). */
-function vendorsMoveToOurs($client_id, &$twice = null) {
+/**
+ * What moving a client's vendors to ours does with those we have already (one of vendorsNamedAsOurs()), in words - before
+ * the move, "Comcast is already one of yours, so it is merged into that one"; $after it, "Comcast was already one of yours,
+ * so it was merged into that one". '' with none.
+ */
+function vendorsSameText(array $same, $after = false) {
+    $merge = array_unique(array_column($same['merge'] ?? [], 1));
+    $twice = array_unique($same['twice'] ?? []);
+    $says = [];
+    if ($merge) {
+        $says[] = vendorNamesText($merge) . (count($merge) === 1
+            ? ($after ? ' was already one of yours, so it was merged into that one' : ' is already one of yours, so it is merged into that one')
+            : ($after ? ' were already yours, so each was merged into the one you had' : ' are already yours, so each is merged into the one you have'));
+    }
+    if ($twice) {
+        $says[] = vendorNamesText($twice) . (count($twice) === 1 ? ' has' : ' have') . ' another account number than yours, so ' . (count($twice) === 1 ? 'it' : 'each') . ($after ? ' was' : ' is') . ' kept separate';
+    }
+    return implode('; ', $says);
+}
+
+/**
+ * A client's vendors made ours - no client - as your own company's client record has none of its own. One we have already is
+ * merged into ours (vendorMerge()), not there twice. How many; $same - those we had (vendorsNamedAsOurs()).
+ */
+function vendorsMoveToOurs($client_id, &$same = null) {
     global $mysqli;
     $client_id = intval($client_id);
-    $twice = [];
+    $same = [];
     if (!$client_id) {
         return 0;
     }
-    $twice = vendorsNamedAsOurs([$client_id])[$client_id] ?? [];
+    $same = vendorsNamedAsOurs([$client_id])[$client_id] ?? [];
+    foreach ($same['merge'] ?? [] as $from_id => [$into_id]) {
+        vendorMerge($from_id, $into_id);
+    }
     mysqli_query($mysqli, "UPDATE vendors SET vendor_client_id = 0 WHERE vendor_client_id = $client_id");
     return max(0, mysqli_affected_rows($mysqli));
 }
@@ -734,4 +768,167 @@ function vendorSpend($vendor_id) {
             MAX(expense_date)
         FROM expenses WHERE expense_vendor_id = $vendor_id AND expense_archived_at IS NULL"));
     return ['year' => floatval($row[0]), 'last_year' => floatval($row[1]), 'total' => floatval($row[2]), 'count' => intval($row[3]), 'last' => $row[4]];
+}
+
+/*
+ * ---------- merging a vendor that is there twice (agent/modals/vendor/vendor_merge.php, merge_vendors) ----------
+ * Everything one has goes to the other - both ours, or both one client's - and the one left is archived, with its own
+ * details still on it, as "Name (merged into Other)" - as a merged client is (functions/client.php).
+ */
+
+/**
+ * Every column that keeps a vendor's id - [table, columns, the prefix of its updated-at column ('' for none), the permission
+ * to see how many, what one is called and more than one] - without a name for those the window and the message leave out.
+ */
+function vendorKeptIn() {
+    $kept = [
+        ['expenses', ['expense_vendor_id'], 'expense', 'module_financial', 'expense', 'expenses'],
+        ['recurring_expenses', ['recurring_expense_vendor_id'], 'recurring_expense', 'module_financial', 'recurring expense', 'recurring expenses'],
+        ['purchase_orders', ['po_vendor_id'], 'po', 'module_procurement', 'purchase order', 'purchase orders'],
+        ['products', ['product_vendor_id'], 'product', 'module_sales', 'product', 'products'],
+    ];
+    foreach (VENDOR_USES as $use) {
+        $kept[] = [$use['table'], $use['columns'], substr($use['id'], 0, -3), $use['module'], $use['label'], mb_strtolower($use['plural'])];
+    }
+    $kept[] = ['networks', ['network_vendor_id'], 'network', 'module_support', 'network', 'networks'];
+    $kept[] = ['order_items', ['order_item_vendor_id'], 'order_item', '', '', ''];
+    $kept[] = ['expense_import_rules', ['import_rule_vendor_id'], 'import_rule', '', '', ''];
+    $kept[] = ['payment_providers', ['payment_provider_expense_vendor'], 'payment_provider', '', '', ''];
+    $kept[] = ['settings', ['config_mileage_vendor_id'], '', '', '', ''];
+    return $kept;
+}
+
+/** How many of each vendorKeptIn() kind these vendors have - [vendor id => [table => how many]], a domain once however many of its roles a vendor has. */
+function vendorKeptCounts(array $vendor_ids) {
+    global $mysqli;
+    $ids = array_values(array_filter(array_map('intval', $vendor_ids)));
+    $counts = array_fill_keys($ids, []);
+    if (!$ids) {
+        return $counts;
+    }
+    $in = implode(',', $ids);
+    foreach (vendorKeptIn() as [$table, $columns]) {
+        $sql = mysqli_query($mysqli, "SELECT COUNT(*), " . implode(', ', $columns) . " FROM $table WHERE " . implode(" IN ($in) OR ", $columns) . " IN ($in) GROUP BY " . implode(', ', $columns));
+        while ($row = mysqli_fetch_row($sql)) {
+            $n = intval(array_shift($row));
+            foreach (array_unique(array_map('intval', $row)) as $vendor_id) {
+                if (isset($counts[$vendor_id])) {
+                    $counts[$vendor_id][$table] = ($counts[$vendor_id][$table] ?? 0) + $n;
+                }
+            }
+        }
+    }
+    return $counts;
+}
+
+/** One vendor's vendorKeptCounts() in words, those this agent may see - "12 expenses, 1 license". '' for nothing. */
+function vendorKeptText(array $counts) {
+    $has = [];
+    foreach (vendorKeptIn() as [$table, , , $module, $one, $many]) {
+        $n = $one !== '' && lookupUserPermission($module) >= 1 ? intval($counts[$table] ?? 0) : 0;
+        if ($n) {
+            $has[] = "$n " . ($n === 1 ? $one : $many);
+        }
+    }
+    return implode(', ', $has);
+}
+
+/**
+ * Merge vendor $from_id into $into_id. What was bought from it, booked to it and linked to it moves, with its contacts and
+ * tags; the kept one's details stay, its blank ones filled from the other, and where the two differ the other's go in its
+ * notes - but for the PIN, which stays on the archived one alone.
+ */
+function vendorMerge($from_id, $into_id) {
+    global $mysqli;
+    $from = intval($from_id);
+    $into = intval($into_id);
+    $gone = vendorRow($from);
+    $kept = vendorRow($into);
+    if (!$gone || !$kept || $from === $into) {
+        return;
+    }
+
+    // Moved, not edited - what it is on keeps when it was last changed
+    foreach (vendorKeptIn() as [$table, $columns, $prefix]) {
+        foreach ($columns as $column) {
+            mysqli_query($mysqli, "UPDATE $table SET $column = $into" . ($prefix !== '' ? ", {$prefix}_updated_at = {$prefix}_updated_at" : '') . " WHERE $column = $from");
+        }
+    }
+    foreach (['service_vendors' => 'service_id', 'vendor_credentials' => 'credential_id', 'vendor_documents' => 'document_id', 'vendor_files' => 'file_id', 'vendor_tags' => 'tag_id'] as $table => $other) {
+        mysqli_query($mysqli, "INSERT IGNORE INTO $table (vendor_id, $other) SELECT $into, $other FROM $table WHERE vendor_id = $from");
+        mysqli_query($mysqli, "DELETE FROM $table WHERE vendor_id = $from");
+    }
+
+    // The people there - not someone the kept one has already - and one main contact, the kept one's
+    $people = ['vendor_contact_name', 'vendor_contact_email', 'vendor_contact_phone', 'vendor_contact_mobile'];
+    mysqli_query($mysqli, "DELETE theirs FROM vendor_contacts theirs JOIN vendor_contacts ours ON ours.vendor_contact_vendor_id = $into AND "
+        . implode(' AND ', array_map(function ($column) { return "COALESCE(ours.$column, '') = COALESCE(theirs.$column, '')"; }, $people)) . "
+        WHERE theirs.vendor_contact_vendor_id = $from");
+    $has_main = mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM vendor_contacts WHERE vendor_contact_vendor_id = $into AND vendor_contact_primary = 1 LIMIT 1"));
+    mysqli_query($mysqli, "UPDATE vendor_contacts SET vendor_contact_vendor_id = $into" . ($has_main ? ', vendor_contact_primary = 0' : '') . " WHERE vendor_contact_vendor_id = $from");
+    vendorContactsKeepMain($into);
+
+    // Its details - blank ones filled, different ones noted
+    $labels = vendorTemplateFieldLabels();
+    $set = [];
+    $differ = [];
+    foreach (['description', 'account_number', 'phone', 'hours', 'sla', 'email', 'website', 'status_page', 'portal'] as $field) {
+        $columns = array_column(vendorTemplateColumns()[$field], 1);
+        $theirs = vendorTemplateCompareValue($field, $gone, 'vendor');
+        $ours = vendorTemplateCompareValue($field, $kept, 'vendor');
+        if ($field === 'phone') {
+            // The number and extension - the country code isn't always given
+            $theirs = $theirs[1] === '' ? '' : $theirs[1] . ' ' . $theirs[2];
+            $ours = $ours[1] === '' ? '' : $ours[1] . ' ' . $ours[2];
+        }
+        if ($theirs === '' || $theirs === $ours) {
+            continue;
+        }
+        if ($ours === '') {
+            foreach ($columns as $column) {
+                $set[] = "$column = '" . escapeSql((string) $gone[$column]) . "'";
+            }
+        } elseif ($field === 'phone') {
+            $differ[] = $labels[$field]['label'] . ': ' . formatPhoneNumber($gone['vendor_phone'], $gone['vendor_phone_country_code']) . ($gone['vendor_extension'] ? ' ext. ' . $gone['vendor_extension'] : '');
+        } elseif ($field !== 'description') {
+            $differ[] = $labels[$field]['label'] . ': ' . $gone[$columns[0]];
+        }
+    }
+    // A PIN is its account's
+    $accounts = array_unique(array_filter([trim((string) $gone['vendor_account_number']), trim((string) $kept['vendor_account_number'])], 'strlen'));
+    if (trim((string) $kept['vendor_code']) === '' && count($accounts) < 2) {
+        $set[] = "vendor_code = '" . escapeSql((string) $gone['vendor_code']) . "'";
+    }
+    $notes = trim((string) $gone['vendor_notes']);
+    if ($notes !== '' && vendorTemplateCompareValue('notes', $gone, 'vendor') !== vendorTemplateCompareValue('notes', $kept, 'vendor')) {
+        $differ[] = $notes;
+    }
+    if ($differ) {
+        $kept_notes = trim((string) $kept['vendor_notes']);
+        $set[] = "vendor_notes = '" . escapeSql(($kept_notes !== '' ? "$kept_notes\n\n" : '') . "From {$gone['vendor_name']}, merged into this one:\n" . implode("\n", $differ)) . "'";
+    }
+    if (!intval($kept['vendor_template_id'])) {
+        $set[] = 'vendor_template_id = ' . intval($gone['vendor_template_id']);
+    }
+    if (intval($gone['vendor_favorite'])) {
+        $set[] = 'vendor_favorite = 1';
+    }
+    if ($set) {
+        mysqli_query($mysqli, "UPDATE vendors SET " . implode(', ', $set) . " WHERE vendor_id = $into");
+    }
+
+    // What's left - archived, its name saying where it went
+    $same_name = mb_strtolower(trim($gone['vendor_name'])) === mb_strtolower(trim($kept['vendor_name']));
+    $left = $same_name ? ' (merged)' : " (merged into {$kept['vendor_name']})";
+    mysqli_query($mysqli, "UPDATE vendors SET vendor_name = '" . escapeSql(mb_substr($gone['vendor_name'] . $left, 0, 200)) . "', vendor_template_id = 0, vendor_favorite = 0,
+        vendor_archived_at = COALESCE(vendor_archived_at, NOW()) WHERE vendor_id = $from");
+}
+
+/** Which of these vendors, first added first, to keep - the one with the most, or the first added. $counts: their vendorKeptCounts(). */
+function vendorToKeep(array $vendor_ids, array $counts) {
+    $has = [];
+    foreach ($vendor_ids as $vendor_id) {
+        $has[$vendor_id] = array_sum($counts[$vendor_id] ?? []);
+    }
+    return array_search(max($has), $has, true);
 }
