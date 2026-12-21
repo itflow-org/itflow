@@ -54,11 +54,17 @@ if (isset($_GET['type'])) {
     }
 }
 
+// Every reply of every client's - no reply, ticket or client asked for, and a key that sees them all - is read in id order
+// through the primary key, which LIMIT stops early. Left to itself, MariaDB started from the tickets and sorted every reply
+// for any page of them, a second and a half at 40,000. Narrowed to some clients, it starts from their tickets, as before
+$replies_from = isset($_GET['ticket_reply_id']) || isset($_GET['ticket_id']) || apiClientScopeSql('t.ticket_client_id') !== ''
+    ? 'ticket_replies tr' : 'ticket_replies tr FORCE INDEX (PRIMARY)';
+
 $select_sql =
     "SELECT tr.*,
             t.ticket_prefix, t.ticket_number, t.ticket_subject, t.ticket_client_id,
             COALESCE(u.user_name, c.contact_name) AS ticket_reply_by_name
-     FROM ticket_replies tr
+     FROM $replies_from
      INNER JOIN tickets t ON t.ticket_id = tr.ticket_reply_ticket_id
      LEFT JOIN users u ON tr.ticket_reply_type != 'Client' AND u.user_id = tr.ticket_reply_by
      LEFT JOIN contacts c ON tr.ticket_reply_type = 'Client' AND c.contact_id = tr.ticket_reply_by";

@@ -30,6 +30,9 @@ Update from Maintenance > Update as usual - it has three database updates: 4.9.2
 - Projects: the Tickets tab is a list like the others - a page at a time, still under its phases, sorted by its column headers, and searched by number, subject, client, status, priority, who it's assigned to or asset. A project of 864 tickets made a page of 4 MB; now 130 KB.
 - Projects: the Team card works out each person's time from the project's own tickets. On a project of 750 tickets it took a second; now a fiftieth of one, with the same hours.
 - Sign-in: an agent added outside ITFlow - straight into the database, with no settings of their own - was sent back to the sign-in page each time. They stay signed in now, and get the settings every new agent starts with.
+- API: ticket replies read with no ticket given took a second and a half at 40,000 replies, whatever the page size, as the database sorted every reply first. A page of 50 now takes a few milliseconds, and 10,000 take 0.15 seconds.
+- API: invoices and quotes get their tax figures without a database query for each one - 3,760 invoices in one call in 0.1 seconds rather than 0.5.
+- API: a call for thousands of records is written out as it goes rather than built whole first - 10,000 tickets use 32 MB of PHP's memory rather than 156 MB. The responses are the same.
 
 ### Developer Updates
 
@@ -58,6 +61,9 @@ Update from Maintenance > Update as usual - it has three database updates: 4.9.2
 - `ticketListSortSql($order)` (functions/ticket.php) is agent/ticket_list.php's ORDER BY for each column, moved there for the project Tickets tab to share. `ticket_updated_at` and `ticket_created_at` end on `ticket_number DESC` now, so tickets with the same time keep their place from one page to the next.
 - `projectTeam()` (functions/project.php) sums `ticket_reply_time_worked` by `ticket_reply_by` over the project's tickets in a derived table and joins users to that. Joined from users, MariaDB started from the agents and read every reply each had ever written through `ticket_reply_by` once a project had a few hundred tickets - 990 ms at 752 tickets with 39,000 replies by one agent, 17 ms now, with the same rows.
 - login.php selects `user_settings.*, contacts.*, clients.*, users.*` - `users.*` last, as `user_settings.user_id` is NULL where there is no settings row and took the place of `users.user_id` - and the `contact_user_id ?: user_id` fallbacks for portal accounts are gone with it. An agent's sign-in adds their user_settings row when they have none (`INSERT IGNORE`).
+- api/v1/read_output.php writes its JSON 500 records at a time - each lot through `$api_rows` (an endpoint's own step, run first), then the tags, asset specs, links, RMM devices and CCs - rather than building `$return_arr['data']` whole and `json_encode()`ing it, with the same bytes out. api/v1/invoices/read.php and quotes/read.php set `$api_rows` and use it, where each had its own output.
+- `billingItemsFor($type, array $ids)` (functions/billing.php) is billingItems() for many documents in one query - `[id => lines]` - and billingItems() calls it for one. `billingApiTaxRows($type, array $rows)` replaces `billingApiTaxFields($type, $row)`, which asked for each document's lines on its own - 3,774 queries for 3,760 invoices, 22 now.
+- api/v1/ticket_replies/read.php reads `FORCE INDEX (PRIMARY)` when no reply, ticket or client narrows it and `apiClientScopeSql()` is empty (the key's user sees every client), so `ORDER BY tr.ticket_reply_id LIMIT` stops early. MariaDB otherwise started from the tickets and sorted every reply - 1.4 s for any page at 42,720 replies. Narrowed to some clients, it is left to start from their tickets, as before.
 
 ## [26.12.14]
 

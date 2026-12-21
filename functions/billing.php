@@ -106,11 +106,16 @@ function billingRow($type, $id, $scoped = true) {
 
 /** A document's line items, in order. */
 function billingItems($type, $id) {
+    return billingItemsFor($type, [$id])[intval($id)] ?? [];
+}
+
+/** Documents' line items, each's in order - [document id => its billingItems()], asked for together. */
+function billingItemsFor($type, array $ids) {
     global $mysqli;
     $t = billingType($type);
-    $id = intval($id);
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
     $items = [];
-    if (!$t || !$id) {
+    if (!$t || !$ids) {
         return $items;
     }
     $seat_columns = $type === 'recurring' ? ', item_seat_source, item_seat_filter, item_seat_minimum' : ($type === 'quote' ? ', item_frequency' : '');
@@ -127,13 +132,15 @@ function billingItems($type, $id) {
         $seat_columns .= ', item_minimum';
     }
     $sql = mysqli_query($mysqli, "SELECT item_id, item_name, item_description, item_quantity, item_price, item_subtotal, item_tax, item_total,
-            item_order, item_tax_id, item_product_id, item_created_at, tax_name, tax_percent $seat_columns
+            item_order, item_tax_id, item_product_id, item_created_at, tax_name, tax_percent $seat_columns, {$t['item_fk']} AS billing_items_of
         FROM {$t['items']}
         LEFT JOIN taxes ON tax_id = item_tax_id
-        WHERE {$t['item_fk']} = $id
+        WHERE {$t['item_fk']} IN (" . implode(',', $ids) . ")
         ORDER BY item_order ASC, item_id ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
-        $items[] = $row;
+        $of = intval($row['billing_items_of']);
+        unset($row['billing_items_of']);
+        $items[$of][] = $row;
     }
     return $items;
 }
@@ -690,32 +697,37 @@ function billingRemoveTax($type, $doc_id) {
 }
 
 /**
- * A document's tax for the API - its subtotal, tax, the tax by part
- * ([{name, amount}]) and the registration numbers it is charged under, keyed
- * with the document's column prefix (invoice_subtotal, quote_tax...). A
- * quote's are for what it bills up front.
+ * Documents for the API, each with its tax - its subtotal, tax, the tax by
+ * part ([{name, amount}]) and the registration numbers it is charged under,
+ * keyed with the document's column prefix (invoice_subtotal, quote_tax...).
+ * A quote's are for what it bills up front. Their lines are asked for
+ * together (billingItemsFor()).
  */
-function billingApiTaxFields($type, array $row) {
+function billingApiTaxRows($type, array $rows) {
     $c = billingType($type)['col'];
-    $items = billingItems($type, $row["{$c}_id"]);
-    $totals = billingTotals($type, $row, $items);
-    $subtotal = $totals['subtotal'];
-    $tax = $totals['tax'];
-    $parts = $totals['taxes'];
-    if ($type === 'quote' && !empty($totals['recurring'])) {
-        $once = $totals['groups'][''] ?? ['subtotal' => 0.0, 'tax' => 0.0, 'taxes' => []];
-        [$subtotal, $tax, $parts] = [$once['subtotal'], $once['tax'], $once['taxes']];
+    $items = billingItemsFor($type, array_column($rows, "{$c}_id"));
+    foreach ($rows as &$row) {
+        $totals = billingTotals($type, $row, $items[intval($row["{$c}_id"])] ?? []);
+        $subtotal = $totals['subtotal'];
+        $tax = $totals['tax'];
+        $parts = $totals['taxes'];
+        if ($type === 'quote' && !empty($totals['recurring'])) {
+            $once = $totals['groups'][''] ?? ['subtotal' => 0.0, 'tax' => 0.0, 'taxes' => []];
+            [$subtotal, $tax, $parts] = [$once['subtotal'], $once['tax'], $once['taxes']];
+        }
+        $out = [];
+        foreach ($parts as $name => $amount) {
+            $out[] = ['name' => $name, 'amount' => round($amount, 2)];
+        }
+        $row += [
+            "{$c}_subtotal" => round($subtotal, 2),
+            "{$c}_tax" => round($tax, 2),
+            "{$c}_taxes" => $out,
+            "{$c}_tax_registrations" => billingTaxRegistrationLines($totals),
+        ];
     }
-    $out = [];
-    foreach ($parts as $name => $amount) {
-        $out[] = ['name' => $name, 'amount' => round($amount, 2)];
-    }
-    return [
-        "{$c}_subtotal" => round($subtotal, 2),
-        "{$c}_tax" => round($tax, 2),
-        "{$c}_taxes" => $out,
-        "{$c}_tax_registrations" => billingTaxRegistrationLines($totals),
-    ];
+    unset($row);
+    return $rows;
 }
 
 /** Subtotal, discount, tax and total for showing - from the lines, and the stored total. */
