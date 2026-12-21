@@ -1307,10 +1307,16 @@ function billingUnbilledByClient($client_id = 0) {
     return $clients;
 }
 
-/** How many unbilled tickets the agent can see - for the menu. */
-function billingUnbilledCount() {
+/**
+ * How many unbilled tickets the agent can see, or one client has - for the menu, the dashboard and the client's
+ * overview, which ask in the same request, so once a request.
+ */
+function billingUnbilledCount($client_id = 0) {
     global $mysqli;
-    return intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM tickets WHERE " . billingUnbilledSql() . ' ' . clientScopeSql('ticket_client_id')))[0]);
+    static $counts = [];
+    $client_id = intval($client_id);
+    $sql = "SELECT COUNT(*) FROM tickets WHERE " . billingUnbilledSql() . ($client_id ? " AND ticket_client_id = $client_id" : ' ' . clientScopeSql('ticket_client_id'));
+    return $counts[$sql] ??= intval(mysqli_fetch_row(mysqli_query($mysqli, $sql))[0]);
 }
 
 /** A ticket's invoice line description - "Ticket TCK-123 - Subject - 10/14/2026". */

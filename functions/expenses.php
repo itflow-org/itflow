@@ -1058,17 +1058,22 @@ function expenseUnbilledByClient($client_id = 0) {
     return $clients;
 }
 
-/** How many expenses are waiting to be billed, and what they come to - every client the agent can open, or one - for the menu, the dashboard and the client's overview. */
+/** How many expenses are waiting to be billed, and what they come to - every client the agent can open, or one - for the menu, the dashboard and the client's overview, which ask in the same request, so once a request. */
 function expenseUnbilledCount($client_id = 0) {
     global $mysqli;
+    static $counts = [];
     $client_id = intval($client_id);
-    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*), COALESCE(SUM(ROUND((expense_amount - refunded) * (1 + expense_markup / 100), 2)), 0)
+    $sql = "SELECT COUNT(*), COALESCE(SUM(ROUND((expense_amount - refunded) * (1 + expense_markup / 100), 2)), 0)
         FROM (SELECT expense_amount, expense_markup,
                 (SELECT COALESCE(SUM(-r.expense_amount), 0) FROM expenses AS r WHERE r.expense_refund_of_id = expenses.expense_id AND r.expense_refund_of_id > 0) AS refunded
             FROM expenses
             WHERE " . expenseUnbilledSql() . ($client_id ? " AND expense_client_id = $client_id" : '') . ' ' . clientScopeSql('expense_client_id') . ") AS waiting
-        WHERE expense_amount - refunded > 0"));
-    return ['count' => intval($row[0]), 'value' => round(floatval($row[1]), 2)];
+        WHERE expense_amount - refunded > 0";
+    if (!isset($counts[$sql])) {
+        $row = mysqli_fetch_row(mysqli_query($mysqli, $sql));
+        $counts[$sql] = ['count' => intval($row[0]), 'value' => round(floatval($row[1]), 2)];
+    }
+    return $counts[$sql];
 }
 
 /** The invoice line an expense goes on as - [name, description]. Raw. */

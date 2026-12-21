@@ -35,25 +35,30 @@ if (!isset($sortable_columns[$sort])) {
     $sort = 'email_queued_at';
 }
 
-$search = "(email_id LIKE '%$q%' OR email_from LIKE '%$q%' OR email_from_name LIKE '%$q%' OR email_recipient LIKE '%$q%' OR email_recipient_name LIKE '%$q%' OR email_subject LIKE '%$q%'"
-    . (mailQueueHasError() ? " OR email_error LIKE '%$q%'" : '') . (ticketMailThreadReady() ? " OR email_cc LIKE '%$q%'" : '') . ")
-    AND DATE(email_queued_at) BETWEEN '$dtf' AND '$dtt'";
+// The search and the dates only where they are asked for - always there, they had every email read, as a search for nothing
+$search = '1 = 1';
+if ($q !== '') {
+    $search .= " AND (email_id LIKE '%$q%' OR email_from LIKE '%$q%' OR email_from_name LIKE '%$q%' OR email_recipient LIKE '%$q%' OR email_recipient_name LIKE '%$q%' OR email_subject LIKE '%$q%'"
+        . (mailQueueHasError() ? " OR email_error LIKE '%$q%'" : '') . (ticketMailThreadReady() ? " OR email_cc LIKE '%$q%'" : '') . ")";
+}
+if ($canned_date !== '') {
+    $search .= " AND email_queued_at >= '$dtf' AND email_queued_at < '$dtt' + INTERVAL 1 DAY";
+}
 
-$sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS email_id, email_status, email_attempts, email_from, email_from_name, email_recipient, email_recipient_name, " . (ticketMailThreadReady() ? 'email_cc' : "'' AS email_cc") . ",
-        email_subject, email_queued_at, email_failed_at, email_sent_at, " . mailQueueErrorColumn() . ", email_attachments, COALESCE(email_cal_str, '') <> '' AS has_invite, email_content = '' AS email_cleared" . mailQueueBounceColumns() . "
-    FROM email_queue
-    WHERE $search AND {$tabs[$show][2]}
-    ORDER BY {$sortable_columns[$sort]}, email_id DESC
-    LIMIT $record_from, $record_to");
-
-$num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
-
-// How many in each tab, as searched
+// How many in each tab, as searched - the tab shown's is how many pages it has
 $count_sql = [];
 foreach ($tabs as $key => [, , $where]) {
     $count_sql[] = "COALESCE(SUM($where), 0)";
 }
 $counts = array_combine(array_keys($tabs), array_map('intval', mysqli_fetch_row(mysqli_query($mysqli, "SELECT " . implode(', ', $count_sql) . " FROM email_queue WHERE $search"))));
+$num_rows = [$counts[$show]];
+
+$sql = mysqli_query($mysqli, "SELECT email_id, email_status, email_attempts, email_from, email_from_name, email_recipient, email_recipient_name, " . (ticketMailThreadReady() ? 'email_cc' : "'' AS email_cc") . ",
+        email_subject, email_queued_at, email_failed_at, email_sent_at, " . mailQueueErrorColumn() . ", email_attachments, COALESCE(email_cal_str, '') <> '' AS has_invite, email_content = '' AS email_cleared" . mailQueueBounceColumns() . "
+    FROM email_queue
+    WHERE $search AND {$tabs[$show][2]}
+    ORDER BY {$sortable_columns[$sort]}, email_id DESC
+    LIMIT $record_from, $record_to");
 
 $health = mailQueueHealth();
 

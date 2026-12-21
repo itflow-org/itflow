@@ -140,8 +140,14 @@ function clientOnboardingContract($client_id, $row = null) {
  */
 function clientOnboardingSteps($client_id, $row = null) {
     global $mysqli;
+    // Once a request for the client and its onboarding as they stand - its menu and its overview's card both ask
+    static $asked = [];
     $client_id = intval($client_id);
     $row = $row ?? clientOnboardingRow($client_id);
+    $asking = $client_id . json_encode($row);
+    if (isset($asked[$asking])) {
+        return $asked[$asking];
+    }
     $saved = clientOnboardingList($row['onboarding_saved'] ?? '');
     $skipped = clientOnboardingList($row['onboarding_skipped'] ?? '');
     $client = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name, client_type, client_lead, client_created_at FROM clients WHERE client_id = $client_id")) : null;
@@ -220,7 +226,7 @@ function clientOnboardingSteps($client_id, $row = null) {
         }
         $steps[$key] = CLIENT_ONBOARDING_STEPS[$key] + ['done' => $done, 'skipped' => !$done && in_array($key, $skipped, true), 'saved' => in_array($key, $saved, true), 'status' => $status];
     }
-    return $steps;
+    return $asked[$asking] = $steps;
 }
 
 /** How far it has got - done (or skipped), of how many, the next step to do ('' when none is left) and whether it is finished. */

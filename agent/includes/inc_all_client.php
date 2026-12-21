@@ -170,7 +170,7 @@ if ($client_id > 0) {
         $num_contracts = contractClientCount($client_id);
 
         // Billable tickets done and not invoiced yet, for Unbilled Time
-        $num_unbilled_tickets = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM tickets WHERE " . billingUnbilledSql() . " AND ticket_client_id = $client_id"))[0]);
+        $num_unbilled_tickets = billingUnbilledCount($client_id);
         // ...and their expenses to bill on, for those who can see expenses
         $num_unbilled_expenses = lookupUserPermission('module_financial') >= 1 ? expenseUnbilledCount($client_id)['count'] : 0;
         $num_unbilled_trips = lookupUserPermission('module_financial') >= 1 ? tripUnbilledCount($client_id)['count'] : 0;

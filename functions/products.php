@@ -455,10 +455,11 @@ function productReorderSql() {
     return "(products.product_track_stock = 1 AND products.product_archived_at IS NULL AND " . productStockSql() . " <= GREATEST(products.product_reorder_level, 0))";
 }
 
-/** How many tracked products need ordering. */
+/** How many tracked products need ordering - once a request, as the menu and the dashboard both ask. */
 function productReorderCount() {
     global $mysqli;
-    return intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM products WHERE " . productReorderSql()))[0]);
+    static $count = null;
+    return $count ??= intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM products WHERE " . productReorderSql()))[0]);
 }
 
 /**

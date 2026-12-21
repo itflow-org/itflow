@@ -91,7 +91,7 @@ function clientOverviewAttention($client_id, $access, $renewals) {
         // To bill - what the client's Unbilled Time invoices, as the dashboard's tile (dashboardAttention())
         $to_bill_parts = [];
         if ($access['tickets']) {
-            $to_bill_parts['ticket'] = dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . billingUnbilledSql() . " AND ticket_client_id = $client_id");
+            $to_bill_parts['ticket'] = billingUnbilledCount($client_id);
         }
         if ($access['financial']) {
             $to_bill_parts['expense'] = intval(expenseUnbilledCount($client_id)['count']);

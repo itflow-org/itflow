@@ -877,18 +877,23 @@ function tripUnbilled($client_id = 0, array $ids = []) {
     return $rows;
 }
 
-/** How many trips are waiting to be billed, and what they come to - every client the agent can see, or one - for the menu, the dashboard and the client's overview. */
+/** How many trips are waiting to be billed, and what they come to - every client the agent can see, or one - for the menu, the dashboard and the client's overview, which ask in the same request, so once a request. */
 function tripUnbilledCount($client_id = 0) {
     global $mysqli;
     if (!moduleOn('trips')) {
         return ['count' => 0, 'value' => 0.0];
     }
+    static $counts = [];
     $client_id = intval($client_id);
     $rules = tripRules();
-    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*), COALESCE(SUM(ROUND({$rules['charge']} + {$rules['bill_rate']} * GREATEST(0, trip_miles - {$rules['included']}), 2)), 0)
+    $sql = "SELECT COUNT(*), COALESCE(SUM(ROUND({$rules['charge']} + {$rules['bill_rate']} * GREATEST(0, trip_miles - {$rules['included']}), 2)), 0)
         FROM trips LEFT JOIN clients ON client_id = trips.trip_client_id
-        WHERE " . tripUnbilledSql() . ($client_id ? " AND trips.trip_client_id = $client_id" : '') . ' ' . tripScopeSql()));
-    return ['count' => intval($row[0]), 'value' => round(floatval($row[1]), 2)];
+        WHERE " . tripUnbilledSql() . ($client_id ? " AND trips.trip_client_id = $client_id" : '') . ' ' . tripScopeSql();
+    if (!isset($counts[$sql])) {
+        $row = mysqli_fetch_row(mysqli_query($mysqli, $sql));
+        $counts[$sql] = ['count' => intval($row[0]), 'value' => round(floatval($row[1]), 2)];
+    }
+    return $counts[$sql];
 }
 
 /**

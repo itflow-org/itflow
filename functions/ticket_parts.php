@@ -253,17 +253,25 @@ function ticketPartsUnbilled($client_id = 0, array $ids = [], $include_open = fa
         'client_name ASC, ticket_number ASC, ticket_part_id ASC');
 }
 
-/** How many parts are waiting to be billed, what the priced ones come to and how many have no price - every client the agent can see, or one. */
+/**
+ * How many parts are waiting to be billed, what the priced ones come to and how many have no price - every client the
+ * agent can see, or one - for the menu, the dashboard and the client's overview, which ask in the same request, so once a request.
+ */
 function ticketPartsUnbilledCount($client_id = 0) {
     global $mysqli;
+    static $counts = [];
     if (!ticketPartsReady()) {
         return ['count' => 0, 'value' => 0.0, 'unpriced' => 0];
     }
     $client_id = intval($client_id);
-    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*), COALESCE(SUM(ROUND(ticket_part_quantity * ticket_part_price, 2)), 0), COALESCE(SUM(ticket_part_price IS NULL), 0)
+    $sql = "SELECT COUNT(*), COALESCE(SUM(ROUND(ticket_part_quantity * ticket_part_price, 2)), 0), COALESCE(SUM(ticket_part_price IS NULL), 0)
         FROM ticket_parts JOIN tickets ON ticket_id = ticket_part_ticket_id
-        WHERE " . ticketPartsUnbilledSql() . ($client_id ? " AND ticket_client_id = $client_id" : '') . ' ' . clientScopeSql('ticket_client_id')));
-    return ['count' => intval($row[0]), 'value' => round(floatval($row[1]), 2), 'unpriced' => intval($row[2])];
+        WHERE " . ticketPartsUnbilledSql() . ($client_id ? " AND ticket_client_id = $client_id" : '') . ' ' . clientScopeSql('ticket_client_id');
+    if (!isset($counts[$sql])) {
+        $row = mysqli_fetch_row(mysqli_query($mysqli, $sql));
+        $counts[$sql] = ['count' => intval($row[0]), 'value' => round(floatval($row[1]), 2), 'unpriced' => intval($row[2])];
+    }
+    return $counts[$sql];
 }
 
 /*

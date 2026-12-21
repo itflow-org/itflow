@@ -191,14 +191,17 @@ function dashboardAccess() {
     ];
 }
 
+// Each asked once a request - the dashboard's and a client overview's tiles and cards ask some the same
 function dashboardCount($sql) {
     global $mysqli;
-    return intval(mysqli_fetch_row(mysqli_query($mysqli, $sql))[0]);
+    static $counts = [];
+    return $counts[$sql] ??= intval(mysqli_fetch_row(mysqli_query($mysqli, $sql))[0]);
 }
 
 function dashboardSum($sql) {
     global $mysqli;
-    return floatval(mysqli_fetch_row(mysqli_query($mysqli, $sql))[0]);
+    static $sums = [];
+    return $sums[$sql] ??= floatval(mysqli_fetch_row(mysqli_query($mysqli, $sql))[0]);
 }
 
 /** "Today", "Tomorrow", or "Monday, Oct 12" for a date or datetime. */
@@ -318,7 +321,7 @@ function dashboardAttention($access) {
         // on them, and the expenses and trips to bill on to clients (financial access), as many of each as this agent can see
         $to_bill_parts = [];
         if ($access['tickets']) {
-            $to_bill_parts['ticket'] = dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . billingUnbilledSql() . " $ticket_scope");
+            $to_bill_parts['ticket'] = billingUnbilledCount();
         }
         if ($access['financial']) {
             $to_bill_parts['expense'] = intval(expenseUnbilledCount()['count']);
