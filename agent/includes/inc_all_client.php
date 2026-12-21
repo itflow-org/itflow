@@ -226,50 +226,38 @@ if ($client_id > 0) {
         $num_software_expiring = intval($row['num_software_expiring']);
         $num_software_expired = intval($row['num_software_expired']);
 
-        // One count each, one table each - nothing to fold together.
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(contact_id) AS num FROM contacts WHERE contact_archived_at IS NULL AND contact_client_id = $client_id"));
-        $num_contacts = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(location_id) AS num FROM locations WHERE location_archived_at IS NULL AND location_client_id = $client_id"));
-        $num_locations = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(asset_id) AS num FROM assets WHERE asset_archived_at IS NULL AND asset_client_id = $client_id"));
-        $num_assets = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(recurring_ticket_id) AS num FROM recurring_tickets WHERE " . recurringTicketClientSql($client_id) . " AND recurring_ticket_paused_at IS NULL"));
-        $num_recurring_tickets = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(project_id) AS num FROM projects WHERE project_archived_at IS NULL AND project_completed_at IS NULL AND " . projectClientSql($client_id)));
-        $num_active_projects = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(service_id) AS num FROM services WHERE service_client_id = $client_id AND service_archived_at IS NULL"));
-        $num_services = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(vendor_id) AS num FROM vendors WHERE vendor_archived_at IS NULL AND " . ($client_is_own ? vendorOursSql() : "vendor_client_id = $client_id")));
-        $num_vendors = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(credential_id) AS num FROM credentials WHERE credential_archived_at IS NULL AND credential_client_id = $client_id"));
-        $num_credentials = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(network_id) AS num FROM networks WHERE network_archived_at IS NULL AND network_client_id = $client_id"));
-        $num_networks = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(rack_id) AS num FROM racks WHERE rack_archived_at IS NULL AND rack_client_id = $client_id"));
-        $num_racks = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(quote_id) AS num FROM quotes WHERE quote_archived_at IS NULL AND quote_client_id = $client_id"));
-        $num_quotes = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(file_id) AS num FROM files WHERE file_archived_at IS NULL AND file_client_id = $client_id"));
-        $num_files = intval($row['num']);
-
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(document_id) AS num FROM documents WHERE document_archived_at IS NULL AND document_client_id = $client_id"));
-        $num_documents = intval($row['num']);
-
-        // What is coming up - events still ahead, and series still running
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(event_id) AS num FROM calendar_events WHERE " . calendarEventClientSql($client_id) . " AND event_archived_at IS NULL
-            AND (COALESCE(event_end, event_start) >= CURDATE() OR (event_repeat <> '' AND (event_repeat_until IS NULL OR event_repeat_until >= CURDATE())))"));
-        $num_calendar_events = intval($row['num']);
+        // One count a table - all of them in one statement. Calendar is what is coming up: events still ahead, and
+        // series still running
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT
+            (SELECT COUNT(*) FROM contacts WHERE contact_archived_at IS NULL AND contact_client_id = $client_id) AS contacts,
+            (SELECT COUNT(*) FROM locations WHERE location_archived_at IS NULL AND location_client_id = $client_id) AS locations,
+            (SELECT COUNT(*) FROM assets WHERE asset_archived_at IS NULL AND asset_client_id = $client_id) AS assets,
+            (SELECT COUNT(*) FROM recurring_tickets WHERE " . recurringTicketClientSql($client_id) . " AND recurring_ticket_paused_at IS NULL) AS recurring_tickets,
+            (SELECT COUNT(*) FROM projects WHERE project_archived_at IS NULL AND project_completed_at IS NULL AND " . projectClientSql($client_id) . ") AS projects,
+            (SELECT COUNT(*) FROM services WHERE service_client_id = $client_id AND service_archived_at IS NULL) AS services,
+            (SELECT COUNT(*) FROM vendors WHERE vendor_archived_at IS NULL AND " . ($client_is_own ? vendorOursSql() : "vendor_client_id = $client_id") . ") AS vendors,
+            (SELECT COUNT(*) FROM credentials WHERE credential_archived_at IS NULL AND credential_client_id = $client_id) AS credentials,
+            (SELECT COUNT(*) FROM networks WHERE network_archived_at IS NULL AND network_client_id = $client_id) AS networks,
+            (SELECT COUNT(*) FROM racks WHERE rack_archived_at IS NULL AND rack_client_id = $client_id) AS racks,
+            (SELECT COUNT(*) FROM quotes WHERE quote_archived_at IS NULL AND quote_client_id = $client_id) AS quotes,
+            (SELECT COUNT(*) FROM files WHERE file_archived_at IS NULL AND file_client_id = $client_id) AS files,
+            (SELECT COUNT(*) FROM documents WHERE document_archived_at IS NULL AND document_client_id = $client_id) AS documents,
+            (SELECT COUNT(*) FROM calendar_events WHERE " . calendarEventClientSql($client_id) . " AND event_archived_at IS NULL
+                AND (COALESCE(event_end, event_start) >= CURDATE() OR (event_repeat <> '' AND (event_repeat_until IS NULL OR event_repeat_until >= CURDATE())))) AS calendar_events"));
+        $num_contacts = intval($row['contacts']);
+        $num_locations = intval($row['locations']);
+        $num_assets = intval($row['assets']);
+        $num_recurring_tickets = intval($row['recurring_tickets']);
+        $num_active_projects = intval($row['projects']);
+        $num_services = intval($row['services']);
+        $num_vendors = intval($row['vendors']);
+        $num_credentials = intval($row['credentials']);
+        $num_networks = intval($row['networks']);
+        $num_racks = intval($row['racks']);
+        $num_quotes = intval($row['quotes']);
+        $num_files = intval($row['files']);
+        $num_documents = intval($row['documents']);
+        $num_calendar_events = intval($row['calendar_events']);
 
         // The trips this agent may see - all of them with Financial access, else their own
         [$num_trips] = tripTotalsFor('trip_client_id', $client_id);

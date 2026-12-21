@@ -59,8 +59,13 @@ function poReady() {
     global $mysqli;
     static $ready = null;
     if ($ready === null) {
-        $result = mysqli_query($mysqli, "SHOW TABLES LIKE 'purchase_orders'");
-        $ready = $result && mysqli_num_rows($result) > 0;
+        if (defined('CURRENT_DATABASE_VERSION')) {
+            $version = CURRENT_DATABASE_VERSION;
+        } else {
+            $result = mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1");
+            $version = $result && ($row = mysqli_fetch_row($result)) ? (string) $row[0] : '0';
+        }
+        $ready = version_compare($version, '3.9.3', '>=');
     }
     return $ready;
 }

@@ -156,3 +156,23 @@ function flashAlert(string $message, string $type = 'success'): void {
     // A new message carries no Undo until undoOffer() gives it one (functions/undo.php)
     unset($_SESSION['alert_undo']);
 }
+
+/**
+ * A slow call made from a page - to an RMM, an AI provider - with the session let go meanwhile, so
+ * the agent's other pages don't wait on it. It is taken back after, for the message. What $call
+ * returns.
+ */
+function withoutSession(callable $call)
+{
+    $held = session_status() === PHP_SESSION_ACTIVE;
+    if ($held) {
+        session_write_close();
+    }
+    try {
+        return $call();
+    } finally {
+        if ($held && !headers_sent()) {
+            session_start();
+        }
+    }
+}

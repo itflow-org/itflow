@@ -35,8 +35,8 @@ $sql_settings = mysqli_query($mysqli, "SELECT config_client_portal_enable, confi
     config_share_max_hours, config_share_require_protection, config_timezone, config_whitelabel_enabled, config_whitelabel_key FROM settings WHERE company_id = 1");
 $row = mysqli_fetch_assoc($sql_settings);
 
-// Database version
-DEFINE("CURRENT_DATABASE_VERSION", $row['config_current_database_version']);
+// Database version - a signed-in agent's pages have it already (includes/check_login.php)
+defined("CURRENT_DATABASE_VERSION") || define("CURRENT_DATABASE_VERSION", $row['config_current_database_version']);
 
 // What the 4.5.0 update moves or takes away - read from the settings row until it has run (settingsFolded(),
 // functions/app.php). Read here without the functions, which the client portal loads after this file
@@ -131,23 +131,23 @@ $config_module_enable_itdoc = intval($row['config_module_enable_itdoc']);
 $config_module_enable_ticketing = intval($row['config_module_enable_ticketing']);
 $config_module_enable_accounting = intval($row['config_module_enable_accounting']);
 $config_client_portal_enable = intval($row['config_client_portal_enable']);
-// Purchasing, Bookkeeping, Dispatch, Trips and Calendar - read once database 3.9.4 adds them; moduleOn() takes one not there yet as on
-if (version_compare((string) ($row['config_current_database_version'] ?? '0'), '3.9.4', '>=')) {
-    foreach (mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_module_enable_purchasing, config_module_enable_bookkeeping, config_module_enable_dispatch,
-        config_module_enable_trips, config_module_enable_calendar FROM settings WHERE company_id = 1")) ?: [] as $module_column => $module_on) {
-        $$module_column = intval($module_on);
+// The switches later updates added, read together once the update that adds each has run - Purchasing, Bookkeeping,
+// Dispatch, Trips and Calendar (3.9.4; moduleOn() takes one not there yet as on), the Knowledge Base (3.9.5) and its
+// public help center (3.9.6), and Timesheets (4.5.9; their rules are read by timesheetSettings())
+$settings_switches = [];
+foreach ([
+    'config_module_enable_purchasing' => '3.9.4', 'config_module_enable_bookkeeping' => '3.9.4', 'config_module_enable_dispatch' => '3.9.4',
+    'config_module_enable_trips' => '3.9.4', 'config_module_enable_calendar' => '3.9.4',
+    'config_module_enable_kb' => '3.9.5', 'config_kb_public_enable' => '3.9.6', 'config_module_enable_timesheets' => '4.5.9',
+] as $switch_column => $switch_added) {
+    if (version_compare((string) ($row['config_current_database_version'] ?? '0'), $switch_added, '>=')) {
+        $settings_switches[] = $switch_column;
     }
 }
-// The Knowledge Base - from database 3.9.5, and its public help center from 3.9.6
-if (version_compare((string) ($row['config_current_database_version'] ?? '0'), '3.9.5', '>=')) {
-    $config_module_enable_kb = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_module_enable_kb FROM settings WHERE company_id = 1"))[0] ?? 1);
-}
-if (version_compare((string) ($row['config_current_database_version'] ?? '0'), '3.9.6', '>=')) {
-    $config_kb_public_enable = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_kb_public_enable FROM settings WHERE company_id = 1"))[0] ?? 0);
-}
-// Timesheets - from database 4.5.9 (their rules are read by timesheetSettings())
-if (version_compare((string) ($row['config_current_database_version'] ?? '0'), '4.5.9', '>=')) {
-    $config_module_enable_timesheets = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_module_enable_timesheets FROM settings WHERE company_id = 1"))[0] ?? 0);
+if ($settings_switches) {
+    foreach (mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT " . implode(', ', $settings_switches) . " FROM settings WHERE company_id = 1")) ?: [] as $switch_column => $switch_on) {
+        $$switch_column = intval($switch_on);
+    }
 }
 $config_client_portal_require_mfa = intval($row['config_client_portal_require_mfa']);
 // A start page whose module is switched off (Admin > Settings > Modules) opens the dashboard instead

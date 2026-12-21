@@ -105,26 +105,6 @@ function rmmPastDeadline(): bool
     return microtime(true) > rmmDeadline();
 }
 
-/**
- * A slow call to an RMM made from a page - linking a client, Sync now - with the session let go
- * meanwhile, so the agent's other pages don't wait on it. It is taken back after, for the message.
- * What $call returns.
- */
-function rmmWithoutSession(callable $call)
-{
-    $held = session_status() === PHP_SESSION_ACTIVE;
-    if ($held) {
-        session_write_close();
-    }
-    try {
-        return $call();
-    } finally {
-        if ($held && !headers_sent()) {
-            session_start();
-        }
-    }
-}
-
 /** The RMMs ITFlow can bring devices in from - kind => what it is. */
 function rmmProviderKinds(?string $family = null): array
 {

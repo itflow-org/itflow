@@ -10,7 +10,8 @@
  * session when one is open - cron and the API have none.
  */
 
-$timezone_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_timezone FROM settings WHERE company_id = 1"));
+// The database's version with it - includes/check_login.php has it for the pages from here
+$timezone_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_timezone, config_current_database_version FROM settings WHERE company_id = 1"));
 $session_timezone = (string) ($timezone_row['config_timezone'] ?? '');
 
 // Set PHP timezone

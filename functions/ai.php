@@ -367,7 +367,10 @@ function callAiApi($model, $messages, array $context = []) {
     curl_setopt($ch, CURLOPT_TIMEOUT, AI_REQUEST_TIMEOUT);
     curl_setopt($ch, CURLOPT_HTTPHEADER, aiProviderHeaders($model['ai_provider_kind'] ?? 'custom', $model['ai_provider_api_key']));
 
-    $response = curl_exec($ch);
+    // An answer can take a while - the agent's other pages don't wait on it
+    $response = withoutSession(function () use ($ch) {
+        return curl_exec($ch);
+    });
     $status = intval(curl_getinfo($ch, CURLINFO_RESPONSE_CODE));
     $transport_error = curl_error($ch);
     curl_close($ch);

@@ -1224,10 +1224,11 @@ if (isset($_GET['phone_pop'])) {
  * once a minute per browser): how many open tickets are assigned to this agent - the Mine count.
  * With desktop=1 also the tickets not yet closed that are assigned to them, for the page to work
  * out which are new, and client replies on those since the reply id it last saw. With about= a
- * few of those ids, what they are.
+ * few of those ids, what they are. The session is let go of first, as for screen pops.
  */
 if (isset($_GET['ticket_pulse'])) {
     header('Content-Type: application/json');
+    session_write_close();
 
     if (lookupUserPermission('module_support') < 1) {
         echo json_encode(['ok' => false]);
@@ -1438,12 +1439,14 @@ if (isset($_GET['get_active_clients'])) {
  *
  * All of it goes through functions/notifications.php, which only ever reads or
  * changes the current user's own rows. Reading one is not audited; marking all
- * read is, as the old "Dismiss all" was.
+ * read is, as the old "Dismiss all" was. The two that only read let go of the
+ * session first, as screen pops do - the count is asked for every minute.
  */
 if (isset($_GET['notifications_feed'])) {
     $notifications_view = ($_GET['view'] ?? '') === 'all' ? 'all' : 'unread';
 
     header('Content-Type: application/json');
+    session_write_close();
     echo json_encode([
         'unread_count' => notificationUnreadCount(),
         'items' => notificationsFetch($notifications_view, 20),
@@ -1453,6 +1456,7 @@ if (isset($_GET['notifications_feed'])) {
 
 if (isset($_GET['notifications_count'])) {
     header('Content-Type: application/json');
+    session_write_close();
     echo json_encode(['unread_count' => notificationUnreadCount()]);
     exit;
 }

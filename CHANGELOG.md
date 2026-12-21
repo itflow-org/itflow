@@ -12,6 +12,8 @@ Update from Maintenance > Update as usual - it has one database update: 4.9.2 ad
 
 - Big installs: pages that read every ticket, reply or sent email to show a count or a short list grew slow with tens of thousands of tickets - up to a second for some. They read only what they show now: Tickets - its counts, a client's tickets and the Closed and All views - an asset's, contact's, location's and service's page and quick look, Services, a quote, Client Overview, every Admin page (the failed email count in its menu), Settings > Ticket, and the Time by Technician, Ticket Summary and Time Detail by Client reports.
 - Debug: PHP has an OPcache check. OPcache keeps ITFlow's code compiled between pages - without it every page takes many times longer - so it warns when OPcache isn't installed, is off or is full, and suggests a bigger strings buffer when that is full.
+- AI: while ITFlow waits on an AI provider - a reword, a summary, a draft or a briefing - your other tabs and pages no longer wait with it. They used to hang until the answer came back.
+- Every page asks the database fewer times - 12 to 18 fewer - with the menu's counts asked for in one go. It counts most with the database on another server.
 
 ### Developer Updates
 
@@ -21,6 +23,9 @@ Update from Maintenance > Update as usual - it has one database update: 4.9.2 ad
 - `mailQueueSummary()` (functions/mail_queue.php), which every admin page's side nav calls, counts waiting and failed email over `email_status IN (0, 2)` on the email_status index, where it read every email kept, bodies and all. `last_sent` is when the most recently queued email that went out was sent (`ORDER BY email_queued_at DESC LIMIT 1`) - one resent or retried after a newer one went out isn't it.
 - `clientOverviewActivity()` (functions/client_overview.php) orders by `log_created_at DESC, log_id DESC`, which the log_client_id index has in order - by `log_id` alone, a client with few changes had the whole log read back.
 - `healthPhpChecks()` (functions/system_health.php) has an OPcache item from `opcache_get_status(false)`: a warning when the extension isn't loaded, `opcache.enable` is off or `cache_full` is set, info when the interned strings buffer has less than a twentieth free (`opcache.interned_strings_buffer = 32` suggested), and otherwise the memory in use - On alone where `opcache.restrict_api` keeps the figures back.
+- `withoutSession(callable $call)` (functions/request.php) is `rmmWithoutSession()`, moved and renamed - the RMM calls use it as before - and `callAiApi()` (functions/ai.php) waits on the provider inside it, so a page from the same browser doesn't queue on the session meanwhile. `ticket_pulse`, `notifications_feed` and `notifications_count` in agent/ajax.php let go of the session first, as `phone_pop` does.
+- includes/check_login.php defines `CURRENT_DATABASE_VERSION` from the read in includes/inc_set_timezone.php, which takes `config_current_database_version` with `config_timezone`, so the `*Ready()` checks load_user_session.php makes don't each ask for it; load_global_settings.php defines it only where it isn't, and reads the switches later updates added (3.9.4's modules, 3.9.5's and 3.9.6's Knowledge Base, 4.5.9's Timesheets) in one statement. `poReady()` (functions/purchase_orders.php) goes by the database version rather than `SHOW TABLES`.
+- agent/includes/get_side_nav_counts.php reads its seven plain counts in one statement of subqueries, and agent/includes/inc_all_client.php the fourteen of a client's menu.
 
 ## [26.12.14]
 
