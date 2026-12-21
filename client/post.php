@@ -719,6 +719,25 @@ if (isset($_POST['portal_passkey_add'])) {
 
 }
 
+if (isset($_POST['portal_passkey_rename'])) {
+
+    validateCSRFToken();
+
+    $renamed = passkeyRename($session_user_id, $_POST['passkey_id'] ?? 0, $_POST['passkey_name'] ?? '');
+    if (!$renamed) {
+        flashAlert('That passkey was not renamed - give it a name, and check it is still there', 'error');
+        redirect('profile.php#security');
+    }
+    [$old_name, $name] = $renamed;
+    if ($name !== $old_name) {
+        logAudit("Contact", "Edit", "Client contact $session_contact_name renamed a passkey from " . escapeSql($old_name) . " to " . escapeSql($name) . " in the client portal", $session_client_id, $session_contact_id);
+    }
+
+    flashAlert("Passkey renamed to <strong>" . escapeHtml($name) . "</strong>");
+    redirect('profile.php#security');
+
+}
+
 if (isset($_GET['portal_passkey_remove'])) {
 
     validateCSRFToken();

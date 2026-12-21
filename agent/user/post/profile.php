@@ -396,6 +396,26 @@ if (isset($_POST['add_your_passkey'])) {
 
 }
 
+if (isset($_POST['rename_your_passkey'])) {
+
+    validateCSRFToken();
+
+    $renamed = passkeyRename($session_user_id, $_POST['passkey_id'] ?? 0, $_POST['passkey_name'] ?? '');
+    if (!$renamed) {
+        flashAlert('That passkey was not renamed - give it a name, and check it is still there', 'error');
+        redirect("user_security.php");
+    }
+    [$old_name, $name] = $renamed;
+    if ($name !== $old_name) {
+        logAudit("User Account", "Edit", "$session_name renamed a passkey from " . escapeSql($old_name) . " to " . escapeSql($name));
+    }
+
+    flashAlert("Passkey renamed to <strong>" . escapeHtml($name) . "</strong>");
+
+    redirect("user_security.php");
+
+}
+
 if (isset($_GET['delete_your_passkey'])) {
 
     validateCSRFToken();

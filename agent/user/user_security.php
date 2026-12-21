@@ -134,6 +134,7 @@ $passkeys = $passkeys_ready ? passkeyList($session_user_id) : [];
                                     <div class="text-truncate"><?= escapeHtml($passkey['passkey_name']) ?></div>
                                     <div class="small text-body-secondary"><?= passkeyMetaHtml($passkey) ?></div>
                                 </div>
+                                <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/user_passkey_rename.php?id=<?= intval($passkey['passkey_id']) ?>">Rename</button>
                                 <a class="btn btn-sm btn-outline-danger confirm-link" data-confirm-title="Remove this passkey?" href="post.php?delete_your_passkey=<?= intval($passkey['passkey_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="It no longer signs you in">Remove</a>
                             </li>
                         <?php } ?>

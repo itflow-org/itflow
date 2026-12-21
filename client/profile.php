@@ -365,16 +365,33 @@ $csrf = escapeHtml($_SESSION['csrf_token']);
                                 <button type="button" class="btn btn-sm btn-primary text-nowrap" data-bs-toggle="collapse" data-bs-target="#passkeyForm" aria-expanded="false" aria-controls="passkeyForm">Add</button>
                             <?php } ?>
                         </li>
-                        <?php foreach ($my_passkeys as $passkey) { ?>
+                        <?php foreach ($my_passkeys as $passkey) {
+                            $passkey_id = intval($passkey['passkey_id']); ?>
                             <li class="itflow-portal-ticket">
                                 <span class="itflow-portal-ticket-main ps-1">
                                     <span class="itflow-portal-ticket-subject d-block text-truncate"><i class="fas fa-fw fa-key text-body-secondary me-1"></i><?= escapeHtml($passkey['passkey_name']) ?></span>
                                     <span class="itflow-portal-ticket-meta"><span><?= passkeyMetaHtml($passkey, false) ?></span></span>
                                 </span>
                                 <?php if (!portalViewingAs()) { ?>
-                                    <a class="btn btn-sm btn-outline-secondary text-nowrap confirm-link" data-confirm-title="Remove this passkey?" href="post.php?portal_passkey_remove=<?= intval($passkey['passkey_id']) ?>&csrf_token=<?= $csrf ?>">Remove</a>
+                                    <span class="d-flex gap-2">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-bs-toggle="collapse" data-bs-target="#passkeyRename<?= $passkey_id ?>" aria-expanded="false" aria-controls="passkeyRename<?= $passkey_id ?>">Rename</button>
+                                        <a class="btn btn-sm btn-outline-secondary text-nowrap confirm-link" data-confirm-title="Remove this passkey?" href="post.php?portal_passkey_remove=<?= $passkey_id ?>&csrf_token=<?= $csrf ?>">Remove</a>
+                                    </span>
                                 <?php } ?>
                             </li>
+                            <?php if (!portalViewingAs()) { ?>
+                                <li class="collapse" id="passkeyRename<?= $passkey_id ?>">
+                                    <form class="itflow-portal-panel-body d-flex gap-2" action="post.php" method="post" autocomplete="off" data-portal-once>
+                                        <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+                                        <input type="hidden" name="passkey_id" value="<?= $passkey_id ?>">
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+                                            <input type="text" class="form-control" name="passkey_name" maxlength="<?= PASSKEY_NAME_MAX ?>" value="<?= escapeHtml($passkey['passkey_name']) ?>" aria-label="Passkey name" required>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary" name="portal_passkey_rename">Save</button>
+                                    </form>
+                                </li>
+                            <?php } ?>
                         <?php } ?>
                     </ul>
                     <?php if ($passkeys_on && !portalViewingAs()) { ?>

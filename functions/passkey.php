@@ -205,6 +205,18 @@ function passkeyCount($user_id) {
     return $sql ? intval(mysqli_fetch_row($sql)[0]) : 0;
 }
 
+/** Rename one of a user's passkeys - [what it was called, what it is now], or false when it isn't theirs or there is no name. */
+function passkeyRename($user_id, $passkey_id, $name) {
+    global $mysqli;
+    $passkey = array_column(passkeyList($user_id), null, 'passkey_id')[intval($passkey_id)] ?? null;
+    $name = mb_substr(trim(strip_tags(is_scalar($name) ? (string) $name : '')), 0, PASSKEY_NAME_MAX);
+    if (!$passkey || $name === '') {
+        return false;
+    }
+    mysqli_query($mysqli, "UPDATE user_passkeys SET passkey_name = '" . escapeSql($name) . "' WHERE passkey_id = " . intval($passkey['passkey_id']));
+    return [(string) $passkey['passkey_name'], $name];
+}
+
 /** Take away one of a user's passkeys - its name when it was theirs, false when it wasn't. */
 function passkeyDelete($user_id, $passkey_id) {
     global $mysqli;
