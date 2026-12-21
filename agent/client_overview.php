@@ -745,7 +745,6 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
 
 
 <?php
-$page_charts = (bool) $chart_data; // Chart.js in the footer, for js/client_overview.js
 require_once "../includes/footer.php"; ?>
 
 <?php if ($chart_data) { ?>

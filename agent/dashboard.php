@@ -596,7 +596,6 @@ if ($getting_started) {
 </div>
 
 <?php
-$page_charts = (bool) $chart_data; // Chart.js in the footer, for js/dashboard.js
 require_once "../includes/footer.php"; ?>
 
 <?php if ($chart_data) { ?>

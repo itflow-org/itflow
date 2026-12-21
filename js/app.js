@@ -529,6 +529,58 @@ function itflowChartDefaults() {
     return { text: text, grid: grid };
 }
 
+/*
+ * A chart drawn once the page has shown and its canvas is on screen - Chart.js comes then too
+ * (window.itflowLibraries.chart, js/http.js), so neither holds up the page, and a chart further down
+ * or on a tab not open yet waits until it is looked at. make() draws it; the promise has what it
+ * returned - the chart - or null. Chart.js is fetched anyway once the page is idle, so printing and a
+ * report's PDF can draw the ones still waiting there and then (itflowChartsDrawAll()).
+ */
+function itflowChartWhenShown(canvas, make) {
+    return new Promise(function (resolve) {
+        let observer = null;
+        let drawn = false;
+        const now = function () {
+            if (drawn || !window.Chart) {
+                return;
+            }
+            drawn = true;
+            if (observer) {
+                observer.disconnect();
+            }
+            itflowChartDefaults();
+            resolve(make());
+        };
+        const soon = function () {
+            itflowLibrary('chart').then(now, function () {
+                resolve(null);
+            });
+        };
+        window.itflowChartsWaiting = (window.itflowChartsWaiting || []).concat(now);
+        if (window.IntersectionObserver) {
+            observer = new IntersectionObserver(function (entries) {
+                if (entries.some(function (entry) { return entry.isIntersecting; })) {
+                    soon();
+                }
+            }, { rootMargin: '200px' });
+            observer.observe(canvas);
+        } else {
+            soon();
+        }
+        (window.requestIdleCallback || setTimeout)(function () {
+            itflowLibrary('chart').catch(function () {});
+        });
+        window.addEventListener('beforeprint', itflowChartsDrawAll);
+    });
+}
+
+/* Every chart still waiting to be on screen, drawn now - for printing, and a report's PDF (js/reports.js) */
+function itflowChartsDrawAll() {
+    (window.itflowChartsWaiting || []).forEach(function (now) {
+        now();
+    });
+}
+
 function itflowBindOnce(name, type, selector, handler) {
     window.itflowBound = window.itflowBound || {};
     if (window.itflowBound[name]) {

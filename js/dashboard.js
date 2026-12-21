@@ -10,7 +10,7 @@
     'use strict';
 
     const data = window.itflowDashboardData;
-    if (!data || typeof Chart === 'undefined') {
+    if (!data) {
         return;
     }
 
@@ -58,13 +58,16 @@
 
     const legend = { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, padding: 14 } };
 
+    // Drawn once the page has shown and the chart is on screen (itflowChartWhenShown(), js/app.js) - the chart, when it is
     function draw(id, config) {
         const canvas = document.getElementById(id);
         if (!canvas) {
             return null;
         }
         config.options = Object.assign({ responsive: true, maintainAspectRatio: false }, config.options || {});
-        return new Chart(canvas, config);
+        return itflowChartWhenShown(canvas, function () {
+            return new Chart(canvas, config);
+        });
     }
 
     function axes(tickFormat, stacked) {
@@ -203,7 +206,8 @@
         });
         const total = set.values.reduce(function (sum, v) { return sum + v; }, 0);
 
-        const chart = draw(id, {
+        let chart = null;
+        const drawing = draw(id, {
             type: 'doughnut',
             data: { labels: set.labels, datasets: [{ data: set.values, backgroundColor: slices, borderWidth: 0, hoverOffset: 6 }] },
             options: {
@@ -215,6 +219,12 @@
                 }
             }
         });
+
+        if (drawing) {
+            drawing.then(function (drawn) {
+                chart = drawn;
+            });
+        }
 
         const totalEl = document.querySelector('[data-donut-total="' + id + '"]');
         if (totalEl) {
@@ -240,15 +250,19 @@
             parts[2].textContent = money.format(set.values[i]);
             parts[3].textContent = share.format(total ? set.values[i] / total : 0);
 
-            // Pointing at a row lifts its slice out of the ring
-            if (chart) {
+            // Pointing at a row lifts its slice out of the ring, once it is drawn
+            if (drawing) {
                 item.addEventListener('mouseenter', function () {
-                    chart.setActiveElements([{ datasetIndex: 0, index: i }]);
-                    chart.update();
+                    if (chart) {
+                        chart.setActiveElements([{ datasetIndex: 0, index: i }]);
+                        chart.update();
+                    }
                 });
                 item.addEventListener('mouseleave', function () {
-                    chart.setActiveElements([]);
-                    chart.update();
+                    if (chart) {
+                        chart.setActiveElements([]);
+                        chart.update();
+                    }
                 });
             }
             list.appendChild(item);

@@ -9,12 +9,18 @@
  * quieter colour comes from css/itflow_custom.css. It stops once the page has been read - a
  * select added later is drawn by the picker straight away, so it never shows the dashes.
  *
+ * Each time the parser has added to the page it looks only at the options read since its last look -
+ * going through every change the parser made, one by one, cost a page with long lists (company
+ * settings has 1,200 options) a noticeable moment on a slow PC.
+ *
  * A file rather than an inline script: the client portal's pages allow no inline scripts.
  */
 (function () {
     'use strict';
 
     var NONE_LABEL = /^\s*-\s*(.*?)\s*-\s*$/;
+    var options = document.getElementsByTagName('option');
+    var seen = 0;
 
     function tidy(option) {
         if (!option || option.tagName !== 'OPTION' || option.dataset.none === '1' || option.hasAttribute('label')) {
@@ -31,26 +37,13 @@
         }
     }
 
-    // As the parser adds each option, and the text inside it - in one piece or several
-    var watcher = new MutationObserver(function (records) {
-        records.forEach(function (record) {
-            if (record.type === 'characterData') {
-                tidy(record.target.parentNode);
-                return;
-            }
-            tidy(record.target);
-            record.addedNodes.forEach(function (node) {
-                if (node.nodeType !== 1) {
-                    return;
-                }
-                if (node.tagName === 'OPTION') {
-                    tidy(node);
-                } else if (node.firstElementChild) {
-                    // Added with its insides already there - by a script, not the parser
-                    node.querySelectorAll('select.select2 option').forEach(tidy);
-                }
-            });
-        });
+    // As the parser adds to the page: the options read since the last look, and the last of them again,
+    // as the rest of its text may still be on its way
+    var watcher = new MutationObserver(function () {
+        for (; seen < options.length; seen++) {
+            tidy(options[seen]);
+        }
+        seen = Math.max(0, options.length - 1);
     });
     watcher.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 

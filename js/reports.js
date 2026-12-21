@@ -281,7 +281,12 @@
         return chart;
     }
 
-    document.querySelectorAll('canvas[data-report-chart]').forEach(drawChart);
+    // Each drawn once the page has shown and it is on screen (itflowChartWhenShown(), js/app.js)
+    document.querySelectorAll('canvas[data-report-chart]').forEach(function (canvas) {
+        itflowChartWhenShown(canvas, function () {
+            return drawChart(canvas);
+        });
+    });
 
     // A printed page is narrower than the screen - fit the charts to it, and back
     window.addEventListener('beforeprint', function () {
@@ -330,32 +335,42 @@
     document.querySelectorAll('[data-report-pdf]').forEach(function (link) {
         link.addEventListener('click', function (e) {
             e.preventDefault();
-            const form = document.createElement('form');
-            form.method = 'post';
-            form.action = link.href;
-            form.hidden = true;
-            const add = function (name, value) {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = name;
-                input.value = value;
-                form.appendChild(input);
-            };
-            chartPictures().forEach(function (picture) {
-                add('charts[]', picture);
+            // Chart.js first, if it isn't in yet, and any chart not drawn yet drawn - each picture takes its shape
+            // from the chart on the page (chartPictures())
+            itflowLibrary('chart').catch(function () {}).then(function () {
+                itflowChartsDrawAll();
+                sendPdf(link);
             });
-            // The theme's accent shades the map - as #rrggbb, however the browser gives it
-            let accent = tones.accent;
-            const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/i.exec(accent);
-            if (rgb) {
-                accent = '#' + rgb.slice(1, 4).map(function (n) { return ('0' + parseInt(n, 10).toString(16)).slice(-2); }).join('');
-            }
-            add('accent', /^#[0-9a-f]{6}$/i.test(accent) ? accent : '');
-            document.body.appendChild(form);
-            form.submit();
-            form.remove();
         });
     });
+
+    // Posted to the report's PDF address with its charts as pictures (chartPictures()) and the theme's accent
+    function sendPdf(link) {
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = link.href;
+        form.hidden = true;
+        const add = function (name, value) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+            form.appendChild(input);
+        };
+        chartPictures().forEach(function (picture) {
+            add('charts[]', picture);
+        });
+        // The theme's accent shades the map - as #rrggbb, however the browser gives it
+        let accent = tones.accent;
+        const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/i.exec(accent);
+        if (rgb) {
+            accent = '#' + rgb.slice(1, 4).map(function (n) { return ('0' + parseInt(n, 10).toString(16)).slice(-2); }).join('');
+        }
+        add('accent', /^#[0-9a-f]{6}$/i.test(accent) ? accent : '');
+        document.body.appendChild(form);
+        form.submit();
+        form.remove();
+    }
 
     /* ---------- sortable tables ---------- */
 

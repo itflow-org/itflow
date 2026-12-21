@@ -42,7 +42,7 @@
     /* Invoiced and paid, last 12 months */
     const data = window.itflowClientOverviewData;
     const canvas = document.getElementById('clientMonthly');
-    if (!data || !data.monthly || !canvas || typeof Chart === 'undefined') {
+    if (!data || !data.monthly || !canvas) {
         return;
     }
 
@@ -64,27 +64,30 @@
     }
     const short = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 
-    new Chart(canvas, {
-        type: 'bar',
-        data: {
-            labels: data.monthly.labels,
-            datasets: [
-                { label: 'Invoiced', data: data.monthly.invoiced, backgroundColor: alpha(cssVar('--itflow-accent-fg', cssVar('--itflow-accent', '#0d6efd')), 0.75), borderRadius: 3, maxBarThickness: 22 },
-                { label: 'Paid', data: data.monthly.paid, backgroundColor: alpha(cssVar('--bs-success', '#198754'), 0.8), borderRadius: 3, maxBarThickness: 22 }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-                legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, padding: 14 } },
-                tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + money.format(c.parsed.y); } } }
+    // Drawn once the page has shown and the chart is on screen (itflowChartWhenShown(), js/app.js)
+    itflowChartWhenShown(canvas, function () {
+        return new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: data.monthly.labels,
+                datasets: [
+                    { label: 'Invoiced', data: data.monthly.invoiced, backgroundColor: alpha(cssVar('--itflow-accent-fg', cssVar('--itflow-accent', '#0d6efd')), 0.75), borderRadius: 3, maxBarThickness: 22 },
+                    { label: 'Paid', data: data.monthly.paid, backgroundColor: alpha(cssVar('--bs-success', '#198754'), 0.8), borderRadius: 3, maxBarThickness: 22 }
+                ]
             },
-            scales: {
-                x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 10 } },
-                y: { beginAtZero: true, grid: { color: base.grid }, border: { display: false }, ticks: { maxTicksLimit: 5, callback: function (v) { return short.format(v); } } }
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, padding: 14 } },
+                    tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + money.format(c.parsed.y); } } }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 10 } },
+                    y: { beginAtZero: true, grid: { color: base.grid }, border: { display: false }, ticks: { maxTicksLimit: 5, callback: function (v) { return short.format(v); } } }
+                }
             }
-        }
+        });
     });
 })();
