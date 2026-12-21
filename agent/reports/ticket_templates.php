@@ -135,7 +135,7 @@ $top = array_slice(array_filter($templates, function ($t) { return $t['raised'] 
 
     <?php reportHeader('ticket_templates', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(ticket_created_at) AS y FROM tickets WHERE ticket_template_id > 0"),
+        'years' => reportPastYears('tickets', 'ticket_created_at', 'ticket_template_id > 0'),
         'client' => $client_id,
         'agent' => $agent_id,
         'print_meta' => $client_id ? reportClientName($client_id) : '',

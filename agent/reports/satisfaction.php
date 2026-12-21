@@ -214,7 +214,7 @@ $was = function ($value) use ($period) {
 
     <?php reportHeader('satisfaction', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(ticket_closed_at) AS y FROM tickets WHERE ticket_feedback IS NOT NULL AND ticket_closed_at IS NOT NULL"),
+        'years' => reportPastYears('tickets', 'ticket_closed_at', 'ticket_feedback IS NOT NULL'),
         'client' => $client_id,
         'agent' => $agent_id,
         'export' => ['months' => 'By ' . $buckets['unit'], 'agents' => 'By agent', 'clients' => 'By client', 'bad' => 'Bad ratings'],

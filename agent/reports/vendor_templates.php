@@ -333,7 +333,7 @@ if ($sees_spend) {
 
     <?php reportHeader('vendor_templates', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(vendor_created_at) AS y FROM vendors WHERE vendor_template_id > 0"),
+        'years' => reportPastYears('vendors', 'vendor_created_at', 'vendor_template_id > 0'),
         'client' => $client_id,
         'export' => ['' => 'By template', 'clients' => 'By client'],
         'print_meta' => $client_id ? reportClientName($client_id) : '',

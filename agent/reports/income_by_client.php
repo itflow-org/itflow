@@ -101,7 +101,7 @@ $top_five_share = reportShare(array_sum(array_column(array_slice($clients, 0, 5)
 
     <?php reportHeader('income_by_client', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(payment_date) AS y FROM payments"),
+        'years' => reportPastYears('payments', 'payment_date'),
         'controls' => reportSwitchControl('over600', $only_600, 'Only clients who paid 600 or more'),
     ]); ?>
 

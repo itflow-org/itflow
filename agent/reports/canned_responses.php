@@ -166,7 +166,7 @@ $top = array_slice(array_filter($responses, function ($r) { return $r['used'] > 
 
     <?php reportHeader('canned_responses', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(canned_response_use_created_at) AS y FROM canned_response_uses"),
+        'years' => reportPastYears('canned_response_uses', 'canned_response_use_created_at'),
         'client' => $client_id,
         'agent' => $agent_id,
         'export' => ['' => 'By response', 'agents' => 'By agent'],

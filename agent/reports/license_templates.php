@@ -292,7 +292,7 @@ if ($sees_billing) {
 
     <?php reportHeader('license_templates', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(software_created_at) AS y FROM software WHERE software_template_id > 0"),
+        'years' => reportPastYears('software', 'software_created_at', 'software_template_id > 0'),
         'client' => $client_id,
         'export' => ['' => 'By template', 'clients' => 'By client'],
         'print_meta' => $client_id ? reportClientName($client_id) : '',

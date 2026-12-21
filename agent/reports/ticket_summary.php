@@ -170,7 +170,7 @@ $top_categories = array_slice($categories, 0, 10);
 
     <?php reportHeader('ticket_summary', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(ticket_created_at) AS y FROM tickets"),
+        'years' => reportPastYears('tickets', 'ticket_created_at'),
         'client' => $client_id,
         'agent' => $agent_id,
         'export' => ['categories' => 'By category', 'tickets' => 'Every ticket opened'],

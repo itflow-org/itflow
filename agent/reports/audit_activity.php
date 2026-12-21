@@ -23,6 +23,12 @@ $admin = !empty($session_is_admin);
 // The entries counted: those this user may see, for the client and agent picked
 $scope = auditLogRoleSql() . reportClientSql('log_client_id', $client_id) . ($agent_id ? " AND log_user_id = $agent_id" : '');
 $in_period = reportRangeSql('log_created_at', $period);
+// The log read through its date index for a month or less with no client picked - left to itself, MariaDB read every
+// entry through another index (log_user_id, log_type) and looked each one up, 1 to 5 seconds at hundreds of thousands.
+// Over a longer period, reading the whole log is the quicker, and with a client picked the log_client_id index has the
+// client and the date. The period before by person is never read through the user indexes, for the same reason.
+$logs = !$client_id && strtotime($period['end']) - strtotime($period['start']) < 31 * 86400 ? 'logs FORCE INDEX (log_created_at)' : 'logs';
+$logs_by_person = $logs === 'logs' ? 'logs IGNORE INDEX (log_user_id, log_user_type)' : $logs;
 $views = auditLogViews();
 $signins = "log_type IN ('" . implode("', '", SIGN_IN_TYPES) . "')";
 $parts = [
@@ -44,9 +50,9 @@ $sums = function ($alias = '') use ($parts) {
 
 // Across the period, and the one before
 $overall = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(*) AS entries, COUNT(DISTINCT NULLIF(log_user_id, 0)) AS people, " . $sums() . "
-    FROM logs WHERE $scope AND $in_period"));
+    FROM $logs WHERE $scope AND $in_period"));
 $before = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(*) AS entries, " . $sums() . "
-    FROM logs WHERE $scope AND " . reportRangeSql('log_created_at', $period, true)));
+    FROM $logs WHERE $scope AND " . reportRangeSql('log_created_at', $period, true)));
 $overall = array_map('intval', $overall);
 $before = array_map('intval', $before);
 
@@ -54,7 +60,7 @@ $before = array_map('intval', $before);
 $buckets = reportBuckets($period);
 $series = array_fill_keys(['changes', 'data', 'signins', 'failed'], array_fill_keys($buckets['keys'], 0));
 $sql = mysqli_query($mysqli, "SELECT " . reportBucketSql('log_created_at', $buckets['unit']) . " AS b, " . $sums() . "
-    FROM logs WHERE $scope AND $in_period GROUP BY b");
+    FROM $logs WHERE $scope AND $in_period GROUP BY b");
 while ($row = mysqli_fetch_assoc($sql)) {
     foreach (array_keys($series) as $key) {
         if (isset($series[$key][$row['b']])) {
@@ -66,7 +72,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
 // When people were at it - the hour of the week, ITFlow itself left out
 $heat = [];
 $sql = mysqli_query($mysqli, "SELECT WEEKDAY(log_created_at) + 1 AS d, HOUR(log_created_at) AS h, COUNT(*) AS n
-    FROM logs WHERE $scope AND $in_period AND log_user_id > 0 GROUP BY d, h");
+    FROM $logs WHERE $scope AND $in_period AND log_user_id > 0 GROUP BY d, h");
 while ($row = mysqli_fetch_assoc($sql)) {
     $heat[intval($row['d'])][intval($row['h'])] = intval($row['n']);
 }
@@ -78,9 +84,9 @@ $work_end = preg_match('/^\d{2}:\d{2}(:\d{2})?$/', (string) $sla['business_hours
 if ($work_end <= $work_start) {
     [$work_start, $work_end] = ['09:00:00', '17:00:00'];
 }
-$out_of_hours = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM logs WHERE $scope AND $in_period AND log_user_id > 0
+$out_of_hours = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM $logs WHERE $scope AND $in_period AND log_user_id > 0
     AND (WEEKDAY(log_created_at) + 1 NOT IN (" . implode(',', array_map('intval', $work_days)) . ") OR TIME(log_created_at) < '$work_start' OR TIME(log_created_at) >= '$work_end')"))[0]);
-$by_people = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM logs WHERE $scope AND $in_period AND log_user_id > 0"))[0]);
+$by_people = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM $logs WHERE $scope AND $in_period AND log_user_id > 0"))[0]);
 
 // The audit log, for these entries - an admin's, or the client's when one is picked
 $period_query = ['canned_date' => 'custom', 'dtf' => $period['start'], 'dtt' => $period['end']];
@@ -100,7 +106,7 @@ $log_url = function (array $filters) use ($admin, $client_id, $period_query) {
 $people = [];
 $sql = mysqli_query($mysqli, "SELECT log_user_id AS id, user_name, user_avatar, user_type, COUNT(*) AS entries, " . $sums() . ",
         COUNT(DISTINCT NULLIF(log_ip, '')) AS ips, COUNT(DISTINCT NULLIF(log_client_id, 0)) AS clients, MAX(log_created_at) AS last
-    FROM logs LEFT JOIN users ON user_id = log_user_id AND log_user_id > 0
+    FROM $logs LEFT JOIN users ON user_id = log_user_id AND log_user_id > 0
     WHERE $scope AND $in_period GROUP BY log_user_id");
 // People since deleted are one row, -1, before ITFlow itself
 $gone_ids = [];
@@ -125,7 +131,7 @@ if (isset($people[-1])) {
     $people[-1]['person'] = $people[-1]['count'] . ' ' . ($people[-1]['count'] === 1 ? 'person' : 'people') . ' since deleted';
 }
 if ($people) {
-    $sql = mysqli_query($mysqli, "SELECT log_user_id AS id, COUNT(*) AS n FROM logs WHERE $scope AND " . reportRangeSql('log_created_at', $period, true) . " GROUP BY log_user_id");
+    $sql = mysqli_query($mysqli, "SELECT log_user_id AS id, COUNT(*) AS n FROM $logs_by_person WHERE $scope AND " . reportRangeSql('log_created_at', $period, true) . " GROUP BY log_user_id");
     while ($row = mysqli_fetch_assoc($sql)) {
         $id = isset($gone_ids[intval($row['id'])]) ? -1 : intval($row['id']);
         if (isset($people[$id])) {
@@ -147,7 +153,7 @@ $people = array_values($people);
 $clients = [];
 $sql = mysqli_query($mysqli, "SELECT log_client_id AS id, client_name, client_abbreviation, COUNT(*) AS entries, " . $sums() . ",
         COUNT(DISTINCT NULLIF(log_user_id, 0)) AS people, MAX(log_created_at) AS last
-    FROM logs LEFT JOIN clients ON client_id = log_client_id
+    FROM $logs LEFT JOIN clients ON client_id = log_client_id
     WHERE $scope AND $in_period AND log_client_id > 0 GROUP BY log_client_id ORDER BY entries DESC, client_name ASC");
 // Clients since deleted are one row, last
 $gone_clients = null;
@@ -176,7 +182,7 @@ $kinds = [];
 $sql = mysqli_query($mysqli, "SELECT log_type AS type, COUNT(*) AS entries, SUM(log_action IN ('Create', 'Bulk Create', 'Import', 'Upload')) AS created,
         SUM(log_action IN ('Edit', 'Bulk Edit', 'Update', 'Modify', 'Rename', 'Move', 'Merge')) AS edited, " . $sums() . ",
         COUNT(DISTINCT NULLIF(log_entity_id, 0)) AS records, MAX(log_created_at) AS last
-    FROM logs WHERE $scope AND $in_period GROUP BY log_type ORDER BY entries DESC, log_type ASC");
+    FROM $logs WHERE $scope AND $in_period GROUP BY log_type ORDER BY entries DESC, log_type ASC");
 while ($row = mysqli_fetch_assoc($sql)) {
     $kinds[] = ['type' => (string) $row['type'], 'entries' => intval($row['entries']), 'created' => intval($row['created']), 'edited' => intval($row['edited']),
         'deletions' => intval($row['deletions']), 'data' => intval($row['data']), 'records' => intval($row['records']), 'last' => $row['last']];
@@ -186,7 +192,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
 $security = [];
 if ($admin) {
     $sql = mysqli_query($mysqli, "SELECT log_type AS type, log_action AS action, COUNT(*) AS n, COUNT(DISTINCT NULLIF(log_ip, '')) AS ips, MAX(log_created_at) AS last
-        FROM logs WHERE $scope AND $in_period AND {$views['security']['where']} GROUP BY log_type, log_action ORDER BY n DESC, log_type ASC, log_action ASC");
+        FROM $logs WHERE $scope AND $in_period AND {$views['security']['where']} GROUP BY log_type, log_action ORDER BY n DESC, log_type ASC, log_action ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $security[] = ['type' => (string) $row['type'], 'action' => (string) $row['action'], 'n' => intval($row['n']), 'ips' => intval($row['ips']), 'last' => $row['last']];
     }

@@ -146,7 +146,7 @@ $with_tickets = count(array_filter($clients, function ($c) { return $c['opened']
 
     <?php reportHeader('ticket_by_client', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(ticket_created_at) AS y FROM tickets"),
+        'years' => reportPastYears('tickets', 'ticket_created_at'),
         'agent' => $agent_id,
     ]); ?>
 

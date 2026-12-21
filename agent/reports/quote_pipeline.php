@@ -157,7 +157,7 @@ require_once "includes/inc_report_layout.php";
 
     <?php reportHeader('quote_pipeline', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(quote_date) AS y FROM quotes"),
+        'years' => reportPastYears('quotes', 'quote_date'),
         'client' => $client_id,
         'export' => ['open' => 'Open quotes', 'clients' => 'By client'],
     ]); ?>

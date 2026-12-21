@@ -163,7 +163,7 @@ $with_time = array_values(array_filter($agents, function ($a) { return $a['secon
 
     <?php reportHeader('time_by_tech', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(ticket_reply_created_at) AS y FROM ticket_replies"),
+        'years' => reportPastYears('ticket_replies', 'ticket_reply_created_at'),
         'client' => $client_id,
         'controls' => $hours_control,
     ]); ?>

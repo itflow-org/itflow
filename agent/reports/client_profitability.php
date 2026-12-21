@@ -244,7 +244,7 @@ if ($with_labor) {
 
     <?php reportHeader('client_profitability', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(payment_date) AS y FROM payments"),
+        'years' => reportPastYears('payments', 'payment_date'),
         'controls' => $target_control,
     ]); ?>
 

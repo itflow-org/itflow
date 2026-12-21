@@ -104,7 +104,7 @@ $chart_rows = array_slice($clients, 0, 15);
 
     <?php reportHeader('sla_by_client', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(ticket_created_at) AS y FROM tickets WHERE ticket_sla_id > 0"),
+        'years' => reportPastYears('tickets', 'ticket_created_at', 'ticket_sla_id > 0'),
         'agent' => $agent_id,
     ]); ?>
 

@@ -166,7 +166,7 @@ $rate_control = '<div class="col-sm-6 col-lg-2"><div class="input-group">'
 
     <?php reportHeader('mileage', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(trip_date) AS y FROM trips"),
+        'years' => reportPastYears('trips', 'trip_date'),
         'client' => $client_id,
         'agent' => $agent_id,
         'controls' => $rate_control,

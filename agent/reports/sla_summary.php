@@ -106,7 +106,7 @@ $has_sla = $overall['tickets'] > 0;
 
     <?php reportHeader('sla_summary', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(ticket_created_at) AS y FROM tickets WHERE ticket_sla_id > 0"),
+        'years' => reportPastYears('tickets', 'ticket_created_at', 'ticket_sla_id > 0'),
         'client' => $client_id,
         'export' => ['months' => 'By ' . $buckets['unit'], 'priorities' => 'By priority', 'agents' => 'By agent'],
     ]); ?>

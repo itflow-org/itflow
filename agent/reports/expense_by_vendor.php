@@ -128,7 +128,7 @@ $biggest = $top[0] ?? null;
 
     <?php reportHeader('expense_by_vendor', [
         'period' => $period,
-        'years' => reportPastYears("SELECT DISTINCT YEAR(expense_date) AS y FROM expenses WHERE expense_vendor_id > 0"),
+        'years' => reportPastYears('expenses', 'expense_date', 'expense_vendor_id > 0'),
         'controls' => reportSwitchControl('over600', $only_1099, 'Only vendors paid 600 or more'),
     ]); ?>
 

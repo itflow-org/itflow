@@ -592,20 +592,27 @@ function reportYear($sql) {
 }
 
 /**
- * Years before last year that $sql (returning "y") finds data in, newest
- * first - for the period picker, beside its This year and Last year.
+ * Years before last year with rows of $table in them - by $date_column, of the
+ * ones $where picks - newest first, for the period picker beside its This year
+ * and Last year. Asked through $date_column's index where it has one: the
+ * oldest row, then whether each year since has one, each stopping at the
+ * first it finds. The year of every row was read instead - at tens of
+ * thousands of tickets, the whole table each time a report opened.
  */
-function reportPastYears($sql) {
+function reportPastYears($table, $date_column, $where = '1 = 1') {
     global $mysqli;
+    $oldest = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT YEAR($date_column) FROM $table WHERE $where AND $date_column IS NOT NULL ORDER BY $date_column LIMIT 1"))[0] ?? 0);
+    $asks = [];
+    for ($y = intval(date('Y')) - 2; $oldest && $y >= max($oldest, 1971); $y--) {
+        $asks[] = "SELECT $y FROM DUAL WHERE EXISTS (SELECT 1 FROM $table WHERE $date_column >= '$y-01-01' AND $date_column < '" . ($y + 1) . "-01-01' AND $where)";
+    }
     $years = [];
-    $result = mysqli_query($mysqli, $sql);
-    while ($row = mysqli_fetch_assoc($result)) {
-        $y = intval($row['y']);
-        if ($y > 1970 && $y < intval(date('Y')) - 1) {
-            $years[] = $y;
+    if ($asks) {
+        $result = mysqli_query($mysqli, implode(' UNION ALL ', $asks));
+        while ($row = mysqli_fetch_row($result)) {
+            $years[] = intval($row[0]);
         }
     }
-    $years = array_values(array_unique($years));
     rsort($years);
     return $years;
 }
