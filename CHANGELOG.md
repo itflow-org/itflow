@@ -26,6 +26,7 @@ Update from Maintenance > Update as usual - it has three database updates: 4.9.2
 - Reports: the years offered in the period picker are found without reading every ticket, reply or payment each time a report opens - Satisfaction, SLA, Ticket Summary, Time by Technician and the other reports with past years.
 - Maintenance > Mail Queue opens faster at a big install - with 45,000 emails kept, the Sent tab in 0.03 seconds rather than 0.1 - as it no longer reads every email to search for nothing.
 - The dashboard and a client's overview ask the database for less: counts the menu has already asked for, and the ones a page asked twice, are asked once - 8 fewer on the dashboard, up to 20 on a client's overview. It counts most with the database on another server.
+- Projects: the Tasks tab is drawn when you first open it, not with every visit to the project. A big project's page is about half the size - one of 256 tickets and 928 tasks came down at 2.1 MB, now 1.2 MB.
 
 ### Developer Updates
 
@@ -49,6 +50,7 @@ Update from Maintenance > Update as usual - it has three database updates: 4.9.2
 - `reportPastYears($table, $date_column, $where = '1 = 1')` (functions/reports.php) takes the table, its date column and a condition, where it took a `SELECT DISTINCT YEAR(...)` statement: the oldest row through `ORDER BY $date_column LIMIT 1`, then one `UNION ALL` of `EXISTS` for each year since, each a range on the date column stopping at its first row. The 16 reports that call it pass their table and column. The same years.
 - admin/mail_queue.php: `$search` has the search's `LIKE`s only when `$q` is set, and the dates - `email_queued_at >= ... AND email_queued_at < ... + INTERVAL 1 DAY`, rather than `DATE(email_queued_at) BETWEEN` - only when `canned_date` is. The tab counts are asked first and `$num_rows` is the shown tab's, not `SQL_CALC_FOUND_ROWS`, so a tab's page is read off the email_status index.
 - Asked once a request: `dashboardCount()` and `dashboardSum()` by the statement; `billingUnbilledCount($client_id = 0)` - for a client too now, which agent/includes/inc_all_client.php, the dashboard and the client overview use in place of their own counts - `expenseUnbilledCount()`, `tripUnbilledCount()` and `ticketPartsUnbilledCount()` by the statement, which has the client and the agent's scope; `productReorderCount()`; and `clientOnboardingSteps()` by the client and its onboarding row, so a step saved or skipped is asked again. The client actions menu (agent/includes/client_actions_menu.php) is drawn twice on the client overview, and its onboarding state was worked out each time.
+- agent/project.php no longer reads or draws a project's tasks: the Tasks tab is agent/includes/project_tasks.php, which `agent/ajax.php?project_tasks=` draws the first time the tab is shown - `module_support`, the project's client access, and its tickets through `clientScopeSql()` as the page has them. The pane says Loading tasks... until then, or has the empty state when `ticketTaskCounts()` finds no task on a ticket this agent reaches.
 
 ## [26.12.14]
 

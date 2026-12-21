@@ -1220,6 +1220,41 @@ if (isset($_GET['phone_pop'])) {
 }
 
 /*
+ * A project's Tasks tab (agent/project.php), drawn the first time it is opened: every task on the project's
+ * tickets that this agent may reach, open tickets first, then newest (agent/includes/project_tasks.php).
+ */
+if (isset($_GET['project_tasks'])) {
+    enforceUserPermission('module_support');
+    $project = projectRow($_GET['project_tasks']);
+    if (!$project || (intval($project['project_client_id']) && !hasClientAccess($project['project_client_id']))) {
+        http_response_code(404);
+        exit;
+    }
+    session_write_close();
+    $project_id = intval($project['project_id']);
+    $can_edit = projectCan(2);
+    $tickets = [];
+    $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_client_id, ticket_resolved_at, ticket_closed_at
+        FROM tickets WHERE ticket_project_id = $project_id AND ticket_archived_at IS NULL " . clientScopeSql('ticket_client_id') . "
+        ORDER BY " . TICKET_OPEN_SQL . " DESC, ticket_number DESC");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $tickets[intval($row['ticket_id'])] = $row;
+    }
+    $tasks_by_ticket = [];
+    if ($tickets) {
+        $sql = mysqli_query($mysqli, "SELECT task_id, task_name, task_ticket_id, task_completed_at, user_name AS completed_by
+            FROM tasks LEFT JOIN users ON user_id = task_completed_by
+            WHERE task_ticket_id IN (" . implode(',', array_keys($tickets)) . ")
+            ORDER BY task_order ASC, task_id ASC");
+        while ($row = mysqli_fetch_assoc($sql)) {
+            $tasks_by_ticket[intval($row['task_ticket_id'])][] = $row;
+        }
+    }
+    require 'includes/project_tasks.php';
+    exit;
+}
+
+/*
  * For the browser tab's title and desktop notifications, from every agent page (js/ticket_pulse.js,
  * once a minute per browser): how many open tickets are assigned to this agent - the Mine count.
  * With desktop=1 also the tickets not yet closed that are assigned to them, for the page to work

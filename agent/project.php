@@ -124,18 +124,6 @@ if ($ticket_ids) {
     }
 }
 
-// Every task on those tickets, by ticket
-$tasks_by_ticket = [];
-if ($ticket_ids) {
-    $sql = mysqli_query($mysqli, "SELECT task_id, task_name, task_ticket_id, task_completed_at, user_name AS completed_by
-        FROM tasks LEFT JOIN users ON user_id = task_completed_by
-        WHERE task_ticket_id IN (" . implode(',', $ticket_ids) . ")
-        ORDER BY task_order ASC, task_id ASC");
-    while ($row = mysqli_fetch_assoc($sql)) {
-        $tasks_by_ticket[intval($row['task_ticket_id'])][] = $row;
-    }
-}
-
 // Its booked tickets in time - weeks starting on the company language's first day (calendarFirstDay())
 $timeline = projectTimeline($project, $tickets, calendarFirstDay(), $phases);
 
@@ -551,45 +539,10 @@ echo agentBannersHtml($project_client_id);
                     <?php } ?>
                 </div>
 
-                <!-- Tasks, ticket by ticket -->
-                <div class="tab-pane fade" id="project-pane-tasks" role="tabpanel">
-                    <?php if ($tasks_by_ticket) { ?>
-                        <div class="list-group list-group-flush">
-                            <?php foreach ($tickets as $ticket_id => $row) {
-                                if (empty($tasks_by_ticket[$ticket_id])) {
-                                    continue;
-                                }
-                                $ticket_open = ticketIsOpen($row);
-                                $ticket_closed = !empty($row['ticket_closed_at']);
-                                $ticket_tasks = $tasks_by_ticket[$ticket_id];
-                                $ticket_done = count(array_filter(array_column($ticket_tasks, 'task_completed_at'))); ?>
-                                <div class="list-group-item">
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        <?= ticketLink($row) ?>
-                                        <span class="ms-auto small text-body-secondary text-nowrap"><?= $ticket_done ?>/<?= count($ticket_tasks) ?> done</span>
-                                    </div>
-                                    <ul class="list-unstyled mb-0 itflow-project-tasks">
-                                        <?php foreach ($ticket_tasks as $task) {
-                                            $task_id = intval($task['task_id']);
-                                            $task_done = !empty($task['task_completed_at']); ?>
-                                            <li class="d-flex align-items-start gap-2 <?= $task_done ? 'text-body-secondary' : '' ?>">
-                                                <?php if ($can_edit && !$ticket_closed) { ?>
-                                                    <a href="post.php?<?= $task_done ? 'undo_complete_task' : 'complete_task' ?>=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="<?= $task_done ? 'Mark not done' : 'Mark done' ?>">
-                                                        <i class="far fa-fw fa-<?= $task_done ? 'check-square text-success' : 'square text-secondary' ?>"></i>
-                                                    </a>
-                                                <?php } else { ?>
-                                                    <i class="far fa-fw fa-<?= $task_done ? 'check-square text-success' : 'square text-secondary' ?>"></i>
-                                                <?php } ?>
-                                                <span class="flex-grow-1 <?= $task_done ? 'text-decoration-line-through' : '' ?>"><?= escapeHtml($task['task_name']) ?></span>
-                                                <?php if ($task_done) { ?>
-                                                    <span class="small text-nowrap" title="<?= formatDateTime($task['task_completed_at']) ?>"><?= escapeHtml(trim(($task['completed_by'] ?? '') . ', ' . timeAgo($task['task_completed_at']), ', ')) ?></span>
-                                                <?php } ?>
-                                            </li>
-                                        <?php } ?>
-                                    </ul>
-                                </div>
-                            <?php } ?>
-                        </div>
+                <!-- Tasks, ticket by ticket - drawn the first time the tab is opened (includes/project_tasks.php) -->
+                <div class="tab-pane fade" id="project-pane-tasks" role="tabpanel"<?= $task_counts ? ' data-project-tasks="' . $project_id . '"' : '' ?>>
+                    <?php if ($task_counts) { ?>
+                        <div class="itflow-asset-empty">Loading tasks...</div>
                     <?php } else { ?>
                         <div class="itflow-asset-empty">
                             <i class="fas fa-tasks fa-2x mb-2 opacity-50"></i>
@@ -850,11 +803,31 @@ echo agentBannersHtml($project_client_id);
         }
         var remembered = '';
         try { remembered = localStorage.getItem(key) || ''; } catch (e) {}
+        // The Tasks tab is drawn the first time it is opened (agent/ajax.php?project_tasks=)
+        var tasks = document.querySelector('[data-project-tasks]');
+        function loadTasks() {
+            if (!tasks || tasks.dataset.loaded) {
+                return;
+            }
+            tasks.dataset.loaded = '1';
+            itflowGet('ajax.php', { project_tasks: tasks.dataset.projectTasks }, function (html) {
+                tasks.innerHTML = html;
+            }, function () {
+                delete tasks.dataset.loaded;
+                tasks.innerHTML = '<div class="itflow-asset-empty">The tasks couldn\'t be loaded - open the tab again to try.</div>';
+            });
+        }
         var start = byName(location.hash.replace('#', '')) || byName(remembered) || tabs[0];
         bootstrap.Tab.getOrCreateInstance(start).show();
+        if (start.getAttribute('data-project-tab') === 'tasks') {
+            loadTasks();
+        }
         tabs.forEach(function (tab) {
             tab.addEventListener('shown.bs.tab', function () {
                 var name = tab.getAttribute('data-project-tab');
+                if (name === 'tasks') {
+                    loadTasks();
+                }
                 try { localStorage.setItem(key, name); } catch (e) {}
                 history.replaceState(null, '', location.pathname + location.search + '#' + name);
             });
