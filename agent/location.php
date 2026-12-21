@@ -11,7 +11,14 @@
  * here in bulk with Move here, after an office move or a new site goes in;
  * people are linked on the People tab. The open tab follows
  * the URL hash (#assets) and is remembered between visits.
+ *
+ * The Assets tab is a list like the others - a page at a time, sorted by its
+ * column headers, and searched (?q=) - as a big site has hundreds.
  */
+
+// The Assets tab's sort, by kind until a column is picked - includes/filter_header.php reads these first
+$sort = 'asset_type';
+$order = 'ASC';
 
 // If client_id is in URI then show client Side Bar and client header
 if (isset($_GET['client_id'])) {
@@ -77,15 +84,28 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
     // What is on site
     $assets = $networks = $racks = $tickets = [];
     $ticket_count = $ticket_open_count = 0;
+    $asset_count = 0;
+    $num_rows = [0];
     if ($can_support) {
-        $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_status, asset_physical_location, interface_ip
+        // A page of them (includes/filter_header.php - $record_from, $record_to, $sort, $order, $q), and how many in all
+        if (!in_array($sort, ['asset_type', 'asset_name', 'interface_ip', 'contact_name', 'asset_status'], true)) {
+            $sort = 'asset_type';
+        }
+        $asset_order_by = ['asset_type' => "asset_type $order, asset_name ASC", 'interface_ip' => "INET6_ATON(interface_ip) $order, interface_ip $order"][$sort] ?? "$sort $order, asset_name ASC";
+        $asset_search = $q === '' ? '' : "AND (asset_name LIKE '%$q%' OR asset_type LIKE '%$q%' OR asset_make LIKE '%$q%' OR asset_model LIKE '%$q%' OR asset_serial LIKE '%$q%'
+            OR asset_physical_location LIKE '%$q%' OR interface_ip LIKE '%$q%' OR interface_mac LIKE '%$q%'
+            OR asset_id IN (SELECT asset_id FROM contact_assets JOIN contacts USING (contact_id) WHERE contact_name LIKE '%$q%'))";
+        $sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS asset_id, asset_name, asset_type, asset_make, asset_model, asset_status, asset_physical_location, interface_ip"
+            . ($sort === 'contact_name' ? ', ' . assetContactNamesSql() . ' AS contact_name' : '') . "
             FROM assets
             LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
-            WHERE asset_location_id = $location_id AND asset_archived_at IS NULL
-            ORDER BY asset_type ASC, asset_name ASC");
+            WHERE asset_location_id = $location_id AND asset_archived_at IS NULL $asset_search
+            ORDER BY $asset_order_by LIMIT $record_from, $record_to");
         while ($row = mysqli_fetch_assoc($sql)) {
             $assets[] = $row;
         }
+        $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
+        $asset_count = $q === '' ? intval($num_rows[0]) : intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM assets WHERE asset_location_id = $location_id AND asset_archived_at IS NULL"))[0]);
         $assets_contacts = assetContacts(array_column($assets, 'asset_id'));
         $sql = mysqli_query($mysqli, "SELECT network_id, network_name, network_description, network_type, network, network_vlan, network_gateway, network_dhcp_range
             FROM networks WHERE network_location_id = $location_id AND network_archived_at IS NULL ORDER BY network_name ASC");
@@ -115,7 +135,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
 
     $location_tabs = [
         'people' => ['label' => 'People', 'icon' => 'fa-address-book', 'count' => count($people)],
-        'assets' => ['label' => 'Assets', 'icon' => 'fa-desktop', 'count' => count($assets)],
+        'assets' => ['label' => 'Assets', 'icon' => 'fa-desktop', 'count' => $asset_count],
         'networks' => ['label' => 'Networks', 'icon' => 'fa-network-wired', 'count' => count($networks)],
         'racks' => ['label' => 'Racks', 'icon' => 'fa-server', 'count' => count($racks)],
         'tickets' => ['label' => 'Tickets', 'icon' => 'fa-life-ring', 'count' => $ticket_count, 'badge' => $ticket_open_count],
@@ -375,7 +395,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
 
         <!-- What is on site -->
         <div class="col-xl-8 col-lg-7">
-            <div class="card mb-3 itflow-asset-related">
+            <div class="card mb-3 itflow-asset-related"<?= isset($_GET['q']) || isset($_GET['sort']) || isset($_GET['page']) ? ' data-location-start="assets"' : '' ?>>
                 <div class="card-header py-2">
                     <ul class="nav nav-pills itflow-asset-pills" role="tablist">
                         <?php foreach ($location_tabs as $tab_key => $tab) { ?>
@@ -444,7 +464,20 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                     <!-- Assets on site -->
                     <div class="tab-pane fade" id="location-pane-assets" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
-                            <span class="text-body-secondary small">Everything on site, by kind.</span>
+                            <?php if ($asset_count) { ?>
+                                <form class="col-lg-5 col-md-7 col-12" action="location.php#assets" autocomplete="off">
+                                    <?php if ($client_url) { ?>
+                                        <input type="hidden" name="client_id" value="<?= $client_id ?>">
+                                    <?php } ?>
+                                    <input type="hidden" name="location_id" value="<?= $location_id ?>">
+                                    <div class="input-group">
+                                        <input type="search" class="form-control" name="q" value="<?= stripslashes(escapeHtml($q)) ?>" placeholder="Search assets..." title="Name, kind, make, model, serial, IP, MAC, who it's assigned to">
+                                        <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
+                                    </div>
+                                </form>
+                            <?php } else { ?>
+                                <span class="text-body-secondary small">Everything on site.</span>
+                            <?php } ?>
                             <?php if ($can_support_edit && !$location_archived_at) { ?>
                                 <div class="d-flex gap-2">
                                     <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="<?= $move_url ?>asset"><i class="fas fa-dolly me-2"></i>Move Here</button>
@@ -455,7 +488,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                         <?php if ($assets) { ?>
                             <div class="table-responsive">
                                 <table class="table table-hover align-middle mb-0">
-                                    <thead class="text-nowrap table-light"><tr><th>Asset</th><th>IP</th><th>Assigned</th><th>Status</th><th></th></tr></thead>
+                                    <thead class="text-nowrap table-light"><tr><th><?= sortLink('asset_name', 'Asset') ?></th><th><?= sortLink('interface_ip', 'IP') ?></th><th><?= sortLink('contact_name', 'Assigned') ?></th><th><?= sortLink('asset_status', 'Status') ?></th><th></th></tr></thead>
                                     <tbody>
                                     <?php foreach ($assets as $asset) {
                                         $asset_id = intval($asset['asset_id']);
@@ -483,9 +516,16 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                                     </tbody>
                                 </table>
                             </div>
-                        <?php } else { ?>
+                        <?php } elseif (!$asset_count) { ?>
                             <div class="itflow-asset-empty">No assets here.</div>
                         <?php } ?>
+                        <?php
+                        // Its pages, or nothing matching the search (includes/filter_footer.php)
+                        $empty_state = ['thing' => 'assets', 'icon' => 'fa-desktop', 'filtered' => true,
+                            'clear_url' => "location.php?{$client_url}location_id=$location_id#assets"];
+                        $empty_state_skip = !$asset_count;
+                        require "../includes/filter_footer.php";
+                        ?>
                     </div>
                     <?php } ?>
 
@@ -688,7 +728,8 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
         });
 
         /*
-         * Which tab is open: the URL hash wins (#assets), then the tab last
+         * Which tab is open: the URL hash wins (#assets), then the Assets tab
+         * when the address has its search, sort or page, then the tab last
          * used on any location, then People. Choosing a tab updates the hash
          * without a history entry, so the redirect back from a save lands on
          * the same tab. Bootstrap loads in the footer, so this waits for it.
@@ -704,7 +745,8 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
             }
             var remembered = '';
             try { remembered = localStorage.getItem(key) || ''; } catch (e) {}
-            var start = byName(location.hash.replace('#', '')) || byName(remembered) || tabs[0];
+            var asked = document.querySelector('[data-location-start]');
+            var start = byName(location.hash.replace('#', '')) || (asked && byName(asked.dataset.locationStart)) || byName(remembered) || tabs[0];
             bootstrap.Tab.getOrCreateInstance(start).show();
 
             tabs.forEach(function (tab) {

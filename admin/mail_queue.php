@@ -243,7 +243,7 @@ $csrf = $_SESSION['csrf_token'];
         'thing' => 'emails',
         'icon' => 'fa-inbox',
         'title' => $show !== '' ? 'Nothing ' . strtolower($tabs[$show][0]) : 'Nothing in the mail queue',
-        'text' => 'The email ITFlow sends waits here until it goes, and stays ' . MAIL_QUEUE_KEEP_DAYS . ' days after.',
+        'text' => 'The email ITFlow sends waits here until it goes, and stays ' . MAIL_QUEUE_KEEP_DAYS . ' days after - with what it said for the first ' . MAIL_QUEUE_KEEP_TEXT_DAYS . '.',
     ];
     ?>
     <?php require_once "../includes/filter_footer.php"; ?>

@@ -14,11 +14,12 @@
  *      tried again - an address the mail server said doesn't exist (mailQueueRefusedForGood()).
  *      A domain with no mail server is a failed try like any other (mailQueueDomainProblem()),
  *      as a lookup can fail for a moment
- *   3  sent - it keeps what it said, its calendar file and attachments, except
- *      one that carried a link or code that opens something (email_sensitive:
- *      a shared login, an invite, a password link, a signing or approval link),
- *      cleared as it goes - and a failed or cancelled one like it a day after
- *      it was queued (nightly, mailQueueClearSensitive())
+ *   3  sent - it keeps what it said, its calendar file and attachments for
+ *      MAIL_QUEUE_KEEP_TEXT_DAYS after it was queued (nightly), except one that
+ *      carried a link or code that opens something (email_sensitive: a shared
+ *      login, an invite, a password link, a signing or approval link), cleared
+ *      as it goes - and a failed or cancelled one like it a day after it was
+ *      queued (nightly, mailQueueClearSensitive())
  *   4  cancelled by an admin - never picked up again
  * A sent email that came back - a mail server's bounce for it (mailQueueBounced(), 4.3.5) - is Bounced: still 3, with
  * email_bounced_at and email_bounce, who it bounced for and why ({"address": "why"}).
@@ -45,6 +46,8 @@ const MAIL_QUEUE_TRIES = 8;
 // An email given up on before the tries went from 4 to 8 has fewer than 8, and was sent again, however old
 const MAIL_QUEUE_GIVE_UP_HOURS = 24;
 const MAIL_QUEUE_KEEP_DAYS = 90;
+// What a sent email said - its text, calendar file and attachments - is kept this long; who it went to and whether it went, MAIL_QUEUE_KEEP_DAYS
+const MAIL_QUEUE_KEEP_TEXT_DAYS = 30;
 const MAIL_QUEUE_CANCELLED = 4;
 // Pictures that were in an email as data, kept once each for the queue to attach inline (emailInlineImages()) - the web can't reach uploads/tmp
 const MAIL_QUEUE_IMAGE_DIR = 'uploads/tmp/mail_images';
@@ -549,7 +552,7 @@ function mailQueueHealth() {
     }
     return ['level' => '', 'key' => 'ok', 'title' => '', 'text' => 'Sent by the Mail Queue job each minute, up to ' . mailQueuePerMinute() . ' a minute - password links and invites first, bulk email last. It ' . $last_ran
         . '. A failed email is tried ' . (MAIL_QUEUE_TRIES - 1) . ' more times over about '
-        . round(array_sum(MAIL_QUEUE_RETRY_AFTER) / 60) . ' hours, and one the mail server turns away for good isn\'t tried again. Email is kept ' . MAIL_QUEUE_KEEP_DAYS . ' days - with what it said, apart from one with a link or code that opens something, cleared once it has gone.', 'url' => '', 'action' => '', 'waiting' => 0];
+        . round(array_sum(MAIL_QUEUE_RETRY_AFTER) / 60) . ' hours, and one the mail server turns away for good isn\'t tried again. Email is kept ' . MAIL_QUEUE_KEEP_DAYS . ' days, and what a sent one said ' . MAIL_QUEUE_KEEP_TEXT_DAYS . ' - one with a link or code that opens something is cleared once it has gone.', 'url' => '', 'action' => '', 'waiting' => 0];
 }
 
 /* Whether email_queue has email_error yet - not until the 3.3.7 update has run. */

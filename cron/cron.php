@@ -46,6 +46,27 @@ if (php_sapi_name() !== 'cli') {
     die("This script must be run from the command line.\n");
 }
 
+/*
+ * Compiled code kept from one minute to the next. PHP on the command line keeps none - OPcache is off there, and its
+ * memory goes with the process - so each minute compiled all of ITFlow again, about half its CPU. Started again once
+ * with OPcache's file cache, in a folder of this user's own in the temp folder: never one the web can reach, as the
+ * compiled config.php holds its passwords, and only one no one else can write to. Its files are checked against the
+ * code each run, whatever php.ini says, so an update is never run from what was compiled before it, and a preload
+ * script php.ini has for the web isn't run here. Where it can't be started again, it runs as before.
+ */
+if (extension_loaded('Zend OPcache') && ini_get('opcache.enable') && !ini_get('opcache.file_cache') && function_exists('pcntl_exec') && function_exists('posix_geteuid')) {
+    $opcache_dir = sys_get_temp_dir() . '/itflow-opcache-' . posix_geteuid() . '-' . substr(md5(dirname(__DIR__)), 0, 12);
+    if (!file_exists($opcache_dir)) {
+        @mkdir($opcache_dir, 0700);
+    }
+    clearstatcache();
+    if (!is_link($opcache_dir) && is_dir($opcache_dir) && fileowner($opcache_dir) === posix_geteuid() && (fileperms($opcache_dir) & 0077) === 0) {
+        @pcntl_exec(PHP_BINARY, array_merge(['-d', 'opcache.enable_cli=1', '-d', 'opcache.file_cache=' . $opcache_dir, '-d', 'opcache.validate_timestamps=1',
+            '-d', 'opcache.preload=', __FILE__], array_slice($argv, 1)));
+    }
+    unset($opcache_dir);
+}
+
 // Tells cron/includes/cron_lock.php and the jobs themselves that they are running under the
 // dispatcher rather than being executed directly. Must be defined before anything else
 // is loaded.

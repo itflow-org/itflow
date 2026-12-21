@@ -174,8 +174,11 @@ rmmAlertsCleanup();
 // Calls over a year old that aren't on a ticket, and phones ringing two days ago (functions/phone.php)
 phoneCleanup();
 
-// Clean-up mail queue - a failed or cancelled email with a link or code that opens something is cleared after a day, everything is deleted after 90
+// Clean-up mail queue - a failed or cancelled email with a link or code that opens something is cleared after a day, what a sent email said after 30
+// (its pictures go with it, in mailQueueImageCleanup()), and everything is deleted after 90
 mailQueueClearSensitive();
+mysqli_query($mysqli, "UPDATE email_queue SET email_content = '', email_cal_str = '', email_attachments = ''
+    WHERE email_status = 3 AND email_queued_at < CURDATE() - INTERVAL " . MAIL_QUEUE_KEEP_TEXT_DAYS . " DAY AND email_content <> ''");
 mailQueueImageCleanup();
 mysqli_query($mysqli, "DELETE FROM email_queue WHERE email_queued_at < CURDATE() - INTERVAL " . MAIL_QUEUE_KEEP_DAYS . " DAY");
 

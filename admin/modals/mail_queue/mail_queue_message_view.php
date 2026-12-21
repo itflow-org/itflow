@@ -5,7 +5,7 @@
  * failed or who cancelled it; who it is to, copied to and from; when it was queued,
  * tried, sent or given up on; its attachments and calendar file; and what it
  * says - unless it carried a link or code that opens something, cleared once it
- * has gone (functions/mail_queue.php). The
+ * has gone, or once it was queued MAIL_QUEUE_KEEP_TEXT_DAYS ago (functions/mail_queue.php). The
  * email is shown as it will arrive, in a sandboxed frame that runs nothing
  * and can't reach this page. Retry now, Cancel and Delete as on its row
  * (admin/post/mail_queue.php).
@@ -15,7 +15,8 @@ require_once '../../includes/modal_header.php';
 
 $email_id = intval($_GET['id'] ?? 0);
 $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT email_id, email_status, email_attempts, email_from, email_from_name, email_recipient, email_recipient_name, " . (ticketMailThreadReady() ? 'email_cc' : "'' AS email_cc") . ",
-    email_subject, email_content, email_content = '' AS email_cleared, email_cal_str, email_attachments, email_queued_at, email_failed_at, email_sent_at, " . mailQueueErrorColumn() . mailQueueBounceColumns() . "
+    email_subject, email_content, email_content = '' AS email_cleared, " . (mailQueueHasSensitive() ? 'email_sensitive' : '1 AS email_sensitive') . ",
+    email_queued_at < CURDATE() - INTERVAL " . MAIL_QUEUE_KEEP_TEXT_DAYS . " DAY AS email_text_gone, email_cal_str, email_attachments, email_queued_at, email_failed_at, email_sent_at, " . mailQueueErrorColumn() . mailQueueBounceColumns() . "
     FROM email_queue WHERE email_id = $email_id LIMIT 1"));
 
 ob_start();
@@ -118,9 +119,15 @@ if (!$row) {
         <?php if ($content === '') { ?>
             <div class="text-center text-body-secondary border rounded py-4 px-3" data-email-cleared>
                 <i class="fas fa-fw fa-eraser fa-lg mb-2 d-block"></i>
-                <?= $status === 3
-                    ? 'What it said was cleared when it was sent - it carried a link or code that opens something, such as a shared login, an invite or a password link, so it isn\'t kept.'
-                    : (in_array($status, [2, MAIL_QUEUE_CANCELLED], true) ? 'What it said was cleared a day after it was queued - it carried a link or code that opens something, so it isn\'t kept. Send a new one from where it came from.' : 'There is nothing in it.') ?>
+                <?php if ($status === 3 && $row['email_sensitive']) { ?>
+                    What it said was cleared when it was sent - it carried a link or code that opens something, such as a shared login, an invite or a password link, so it isn't kept.
+                <?php } elseif ($status === 3 && $row['email_text_gone']) { ?>
+                    What it said was cleared <?= MAIL_QUEUE_KEEP_TEXT_DAYS ?> days after it was queued - the mail queue keeps who it went to and when for <?= MAIL_QUEUE_KEEP_DAYS ?> days, and what it said for <?= MAIL_QUEUE_KEEP_TEXT_DAYS ?>.
+                <?php } elseif (in_array($status, [2, MAIL_QUEUE_CANCELLED], true)) { ?>
+                    What it said was cleared a day after it was queued - it carried a link or code that opens something, so it isn't kept. Send a new one from where it came from.
+                <?php } else { ?>
+                    There is nothing in it.
+                <?php } ?>
             </div>
         <?php } else { ?>
             <!-- As it will arrive - sandboxed: nothing in it runs, and it can't reach this page; its links open on their own -->
