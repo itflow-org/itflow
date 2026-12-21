@@ -10,7 +10,9 @@
  * Add: a [data-passkey-add] form (data-options-url, data-csrf; data-vault="1" for an agent, whose
  * passkey can open their credentials) gets what to ask the browser for, makes the passkey, and
  * sends it with the form - its name and their password - as an ordinary post. A passkey that does
- * PRF but didn't give its secret on being made is asked once more for it, to seal the vault key.
+ * PRF but didn't give its secret on being made is asked once more for it, to seal the vault key. One
+ * made without checking the person - some browsers use a security key that has no PIN with a touch
+ * alone - is turned away first, saying to set a PIN on it.
  *
  * Unlock: the Unlock window (includes/footer.php) of an agent whose credentials are locked, with a
  * passkey that opens them, shows [data-vault-unlock-passkey] - it asks for one of those and its secret
@@ -62,6 +64,12 @@
     function prfExtension(options) {
         var prf = options.extensions && options.extensions.prf;
         return prf && prf.eval ? { prf: { eval: { first: toBytes(prf.eval.first) } } } : {};
+    }
+
+    // Whether the passkey checked who is using it - its PIN, fingerprint or face - as it was made. Left to the server where the browser can't say
+    function verifiedPerson(credential) {
+        var data = credential.response.getAuthenticatorData ? new Uint8Array(credential.response.getAuthenticatorData()) : null;
+        return !data || (data[32] & 4) !== 0;
     }
 
     // Why the browser said no, in words - '' for a sign-in that was simply stopped
@@ -267,6 +275,9 @@
                     extensions: Object.assign({ credProps: true }, prfExtension(options))
                 };
                 return navigator.credentials.create({ publicKey: publicKey }).then(function (credential) {
+                    if (!verifiedPerson(credential)) {
+                        throw { message: options.needs_pin };
+                    }
                     var prf = prfOf(credential);
                     var results = credential.getClientExtensionResults ? credential.getClientExtensionResults() : {};
                     var canPrf = results.prf && results.prf.enabled === true;

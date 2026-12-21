@@ -39,6 +39,7 @@ Update from Maintenance > Update as usual - it has three database updates: 4.9.2
 - Picking your own company's client record, or merging a client into it, no longer leaves a vendor you have already in **Ours** twice: it is merged into yours, or kept separate when it has another account number. Company details and the merge window name them first.
 - Import Statement: a charge with none of your vendors' names in it is looked up in your vendor templates, and the new vendor comes with the template's support details. A vendor whose name is two letters, such as HP, is matched when a line starts with it, where it was offered as a new vendor. AT&T Business was matched to any line with "business" in it - names with an & are matched whole now.
 - Passkeys can be renamed: **Rename** beside each under **Account > Security**, and for client contacts under **Your Account** in the client portal. It signs in as before - only what ITFlow calls it changes.
+- Adding a passkey on a security key with no PIN says so - set a PIN on it, then add it again - after one tap. In some browsers it took a second tap, then said only that the passkey could not be checked.
 
 ### Developer Updates
 
@@ -75,6 +76,7 @@ Update from Maintenance > Update as usual - it has three database updates: 4.9.2
 - `vendorsNamedAsOurs()` gives `merge` (their vendor id => ours) and `twice` for each client, `vendorsMoveToOurs()` merges the first before it moves the rest, and `vendorsSameText()` replaces `vendorsTwiceText()`. Database 4.9.1 is as it was - it moves them all.
 - `expenseImportMatch()` uses `incomeImportNameWords()` and `incomeImportNameMatch()` for vendors and for templates (`expenseImportTemplates()`) - a template's line goes to our vendor made from it, or to a new one, `matched` = `template`. `incomeImportNameWords()` takes the shortest name to look for, and a name of two letters matches only as a line's first word. `expenseImportWords()` joins one or two letters either side of an & (AT&T is `att`), so what a merchant with one was remembered by is remembered again the next time it is picked.
 - `passkeyRename($user_id, $passkey_id, $name)` (functions/passkey.php) renames one of a user's own passkeys, for `rename_your_passkey` (agent/user/post/profile.php, agent/user/modals/user_passkey_rename.php) and `portal_passkey_rename` (client/post.php). Logged, with no email, as nothing about signing in changes.
+- js/passkey.js reads the user-verified flag from `getAuthenticatorData()` when a passkey is made, and stops there without it, before asking for its PRF secret. `passkeyRegister()` says the same (`PASSKEY_NEEDS_PIN`) for a browser that can't say.
 
 ## [26.12.14]
 

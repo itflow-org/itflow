@@ -40,6 +40,8 @@ const PASSKEY_CHALLENGE_SECONDS = 300;
 const PASSKEY_VAULT_FORMAT = 'pk2:';
 const PASSKEY_VAULT_FORMAT_V1 = 'pk1:';
 const PASSKEY_PER_USER = 20;
+// Said when one was made without checking the person - a security key with no PIN, in a browser that uses it with a touch alone
+const PASSKEY_NEEDS_PIN = 'Your security key has no PIN set, or wasn\'t asked for it, so it can\'t be added. Set a PIN on it - with its maker\'s app, such as Yubico Authenticator - then add it again.';
 const PASSKEY_NAME_MAX = 60;
 const PASSKEY_SEAL_COOKIE = 'passkey_seal_key';
 
@@ -178,6 +180,7 @@ function passkeyCreateOptions($user_id, $email, $name) {
         'excludeCredentials' => $exclude,
         'extensions' => ['credProps' => true, 'prf' => ['eval' => ['first' => passkeyB64url(passkeyPrfSalt())]]],
         'address' => $rp['address'],
+        'needs_pin' => PASSKEY_NEEDS_PIN,
     ];
 }
 
@@ -325,7 +328,7 @@ function passkeyRegister($user_id, $name, array $post, $master = null) {
     try {
         $made = passkeyWebAuthn()->processCreate($client_data, $attestation, $challenge, true, true);
     } catch (\Throwable $e) {
-        return [false, 'That passkey could not be checked (' . $e->getMessage() . ') - add it again.'];
+        return [false, $e->getCode() === \ReportUri\Passkeys\WebAuthnException::USER_VERIFICATED ? PASSKEY_NEEDS_PIN : 'That passkey could not be checked (' . $e->getMessage() . ') - add it again.'];
     }
     $credential_id = (string) $made->credentialId;
     $hash = hash('sha256', $credential_id);
