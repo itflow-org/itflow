@@ -18,7 +18,7 @@ if ($client_id > 0) {
     // Client Access Check
     enforceClientAccess();
 
-    $sql = mysqli_query($mysqli, "UPDATE clients SET client_accessed_at = NOW() WHERE client_id = $client_id");
+    $sql = mysqli_query($mysqli, "UPDATE clients SET client_accessed_at = NOW(), client_updated_at = client_updated_at WHERE client_id = $client_id");
 
     $sql = mysqli_query(
         $mysqli,

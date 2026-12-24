@@ -9,6 +9,8 @@
  *
  *   recurring_ticket_id  optional - Just this one
  *   client_id            optional - Just this client's
+ *   changed_since        optional - Just those added or changed since (api/v1/read_list.php)
+ *   order                optional - newest for the last one added first
  *   limit, offset        optional - Paging
  */
 
@@ -37,7 +39,7 @@ if (isset($_GET['recurring_ticket_id'])) {
         exit();
     }
 } else {
-    $sql = mysqli_query($mysqli, "SELECT * FROM recurring_tickets WHERE 1=1 " . apiClientScopeSql('recurring_ticket_client_id') . " ORDER BY recurring_ticket_id LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'recurring_tickets', "1=1" . apiChangedSql('recurring_ticket') . apiClientScopeSql('recurring_ticket_client_id'), 'recurring_ticket_id');
 }
 
 // Output

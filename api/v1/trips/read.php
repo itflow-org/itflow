@@ -12,6 +12,7 @@
  *   client_id      optional - Just this client's; 0 for trips for no client
  *   user_id        optional - Just this driver's
  *   from, to       optional - Driven on or after, and on or before, these days (Y-m-d)
+ *   changed_since  optional - Just those added or changed since (api/v1/read_list.php)
  *   limit, offset  optional - Paging
  */
 
@@ -39,8 +40,9 @@ foreach (['from' => '>=', 'to' => '<='] as $field => $op) {
     }
 }
 
-$sql = mysqli_query($mysqli, "SELECT trips.*, driver.user_name AS driver_name, client_name FROM trips " . tripJoinsSql() . "
-    WHERE $where " . apiClientScopeSql('trips.trip_client_id') . " ORDER BY trips.trip_date DESC, trips.trip_id DESC LIMIT $limit OFFSET $offset");
+$where .= apiChangedSql('trips.trip') . apiClientScopeSql('trips.trip_client_id');
+
+$sql = apiList('trips.*, driver.user_name AS driver_name, client_name', 'trips ' . tripJoinsSql(), $where, 'trips.trip_id', 'trips.trip_date DESC, trips.trip_id DESC');
 
 // Output
 require_once "../read_output.php";

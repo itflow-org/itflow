@@ -11,8 +11,9 @@ if (isset($_GET['quote_id'])) {
     $sql = mysqli_query($mysqli, "SELECT * FROM quotes WHERE quote_id LIKE '$id' AND 1=1 " . apiClientScopeSql('quote_client_id') . "");
 
 } else {
-    // All quotes (by client ID if given, or all in general if key permits)
-    $sql = mysqli_query($mysqli, "SELECT * FROM quotes WHERE 1=1 " . apiClientScopeSql('quote_client_id') . " ORDER BY quote_id LIMIT $limit OFFSET $offset");
+    // All quotes (by client ID if given, or all in general if key permits), narrowed to those asked for
+    $where = '1=1' . apiWordsSql('quote_status', ['Draft', 'Sent', 'Viewed', 'Accepted', 'Declined', 'Invoiced']) . apiDaysSql('quote_date') . apiChangedSql('quote');
+    $sql = apiList('*', 'quotes', $where . apiClientScopeSql('quote_client_id'), 'quote_id');
 }
 
 // Each with its subtotal, tax, tax by part and registration numbers (billingApiTaxRows()),

@@ -14,6 +14,7 @@
  *   calendar_id    optional - Just this calendar's
  *   client_id      optional - Just this client's; 0 for those of no client
  *   from, to       optional - Starting on or after, and on or before, these days (Y-m-d)
+ *   changed_since  optional - Just those added or changed since (api/v1/read_list.php)
  *   limit, offset  optional - Paging
  */
 
@@ -41,8 +42,9 @@ foreach (['from' => '>=', 'to' => '<='] as $field => $op) {
     }
 }
 
-$sql = mysqli_query($mysqli, "SELECT calendar_events.*, calendar_name FROM calendar_events LEFT JOIN calendars ON calendar_id = event_calendar_id
-    WHERE $where " . apiClientScopeSql('event_client_id') . " ORDER BY event_start, event_id LIMIT $limit OFFSET $offset");
+$where .= apiChangedSql('event') . apiClientScopeSql('event_client_id');
+
+$sql = apiList('calendar_events.*, calendar_name', 'calendar_events LEFT JOIN calendars ON calendar_id = event_calendar_id', $where, 'event_id', 'event_start, event_id');
 
 if (isset($_GET['event_id']) && $sql && ($row = mysqli_fetch_assoc($sql))) {
     $row['attendees'] = array_map(function ($a) {

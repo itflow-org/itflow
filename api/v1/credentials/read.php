@@ -33,7 +33,7 @@ if (isset($_GET['credential_id']) && !empty($api_key_decrypt_password)) {
 } elseif (!empty($api_key_decrypt_password)) {
     // All credentials ("credentials")
 
-    $sql = mysqli_query($mysqli, "SELECT * FROM credentials WHERE 1=1 " . apiClientScopeSql('credential_client_id') . " ORDER BY credential_id LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'credentials', "1=1" . apiChangedSql('credential') . apiClientScopeSql('credential_client_id'), 'credential_id');
 
 }
 
@@ -44,6 +44,9 @@ if ($sql && mysqli_num_rows($sql) > 0) {
 
     $return_arr['success'] = "True";
     $return_arr['count'] = mysqli_num_rows($sql);
+    if (isset($api_total)) {
+        $return_arr['total'] = $api_total;
+    }
 
     $rows = mysqli_fetch_all($sql, MYSQLI_ASSOC);
     // The assets and contacts each is for, as lists of ids

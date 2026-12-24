@@ -12,6 +12,8 @@
  *   type              optional - Filter by reply type: Internal, Public or Client
  *   client_id         optional - Only return replies on tickets for this client
  *   include_archived  optional - Set to 1 to include archived replies (default: excluded)
+ *   changed_since     optional - Only those added or changed since (api/v1/read_list.php)
+ *   order             optional - newest for the last one added first (default: oldest)
  *   limit             optional - Max rows to return (default 50)
  *   offset            optional - Offset for pagination (default 0)
  *
@@ -60,11 +62,8 @@ if (isset($_GET['type'])) {
 $replies_from = isset($_GET['ticket_reply_id']) || isset($_GET['ticket_id']) || apiClientScopeSql('t.ticket_client_id') !== ''
     ? 'ticket_replies tr' : 'ticket_replies tr FORCE INDEX (PRIMARY)';
 
-$select_sql =
-    "SELECT tr.*,
-            t.ticket_prefix, t.ticket_number, t.ticket_subject, t.ticket_client_id,
-            COALESCE(u.user_name, c.contact_name) AS ticket_reply_by_name
-     FROM $replies_from
+$columns = 'tr.*, t.ticket_prefix, t.ticket_number, t.ticket_subject, t.ticket_client_id, COALESCE(u.user_name, c.contact_name) AS ticket_reply_by_name';
+$from = "$replies_from
      INNER JOIN tickets t ON t.ticket_id = tr.ticket_reply_ticket_id
      LEFT JOIN users u ON tr.ticket_reply_type != 'Client' AND u.user_id = tr.ticket_reply_by
      LEFT JOIN contacts c ON tr.ticket_reply_type = 'Client' AND c.contact_id = tr.ticket_reply_by";
@@ -74,33 +73,17 @@ if (isset($_GET['ticket_reply_id'])) {
     $id = intval($_GET['ticket_reply_id']);
     $sql = mysqli_query(
         $mysqli,
-        "$select_sql
+        "SELECT $columns FROM $from
          WHERE tr.ticket_reply_id = '$id'
            AND 1=1 " . apiClientScopeSql('t.ticket_client_id') . "$archived_sql$type_sql
          LIMIT 1"
     );
 
-} elseif (isset($_GET['ticket_id'])) {
-    // All replies on a specific ticket
-    $ticket_id = intval($_GET['ticket_id']);
-    $sql = mysqli_query(
-        $mysqli,
-        "$select_sql
-         WHERE tr.ticket_reply_ticket_id = '$ticket_id'
-           AND 1=1 " . apiClientScopeSql('t.ticket_client_id') . "$archived_sql$type_sql
-         ORDER BY tr.ticket_reply_id ASC
-         LIMIT $limit OFFSET $offset"
-    );
-
 } else {
-    // All replies the key can see
-    $sql = mysqli_query(
-        $mysqli,
-        "$select_sql
-         WHERE 1=1 " . apiClientScopeSql('t.ticket_client_id') . "$archived_sql$type_sql
-         ORDER BY tr.ticket_reply_id ASC
-         LIMIT $limit OFFSET $offset"
-    );
+    // All replies on a specific ticket, or all the key can see - which aren't counted: at 80,000, that took a tenth of a second a call
+    $where = isset($_GET['ticket_id']) ? 'tr.ticket_reply_ticket_id = ' . intval($_GET['ticket_id']) : '1=1';
+    $sql = apiList($columns, $from, $where . apiClientScopeSql('t.ticket_client_id') . $archived_sql . $type_sql . apiChangedSql('tr.ticket_reply'),
+        'tr.ticket_reply_id', '', isset($_GET['ticket_id']));
 }
 
 // Output

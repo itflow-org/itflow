@@ -13,6 +13,8 @@
  *
  *   project_id     optional - Just this project, with its tickets and numbers
  *   client_id      optional - Just this client's; 0 for internal projects
+ *   changed_since  optional - Just those added or changed since (api/v1/read_list.php)
+ *   order          optional - newest for the last one added first
  *   limit, offset  optional - Paging
  */
 
@@ -47,7 +49,7 @@ if (isset($_GET['project_id'])) {
         exit();
     }
 } else {
-    $sql = mysqli_query($mysqli, "SELECT $columns FROM projects WHERE 1=1 " . apiClientScopeSql('project_client_id') . " ORDER BY project_id LIMIT $limit OFFSET $offset");
+    $sql = apiList($columns, 'projects', '1=1' . apiChangedSql('project') . apiClientScopeSql('project_client_id'), 'project_id');
 }
 
 // Output

@@ -14,7 +14,7 @@ if (isset($_GET['vendor_id'])) {
 
 } else {
     // All Vendors (by client ID or all in general if key permits)
-    $sql = mysqli_query($mysqli, "SELECT * FROM vendors WHERE vendor_archived_at IS NULL AND 1=1 $vendor_scope ORDER BY vendor_id LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'vendors', "vendor_archived_at IS NULL $vendor_scope" . apiChangedSql('vendor'), 'vendor_id');
 }
 
 // Output

@@ -12,9 +12,10 @@ if (isset($_GET['expense_id'])) {
     $sql = mysqli_query($mysqli, "SELECT * FROM expenses WHERE expense_id = '$id' AND 1=1 " . apiClientScopeSql('expense_client_id') . "");
 
 } else {
-    // All expenses
+    // All expenses, narrowed to those asked for
 
-    $sql = mysqli_query($mysqli, "SELECT * FROM expenses WHERE 1=1 " . apiClientScopeSql('expense_client_id') . " ORDER BY expense_id LIMIT $limit OFFSET $offset");
+    $where = '1=1' . apiIdsSql(['expense_vendor_id', 'expense_category_id', 'expense_account_id']) . apiDaysSql('expense_date') . apiChangedSql('expense');
+    $sql = apiList('*', 'expenses', $where . apiClientScopeSql('expense_client_id'), 'expense_id');
 }
 
 // Output

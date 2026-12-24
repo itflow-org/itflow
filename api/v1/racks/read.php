@@ -11,6 +11,8 @@
  *
  *   rack_id        optional - Just this rack, with its units
  *   client_id      optional - Just this client's
+ *   changed_since  optional - Just those added or changed since (api/v1/read_list.php)
+ *   order          optional - newest for the last one added first
  *   limit, offset  optional - Paging
  */
 
@@ -50,7 +52,7 @@ if (isset($_GET['rack_id'])) {
         exit();
     }
 } else {
-    $sql = mysqli_query($mysqli, "SELECT * FROM racks WHERE 1=1 " . apiClientScopeSql('rack_client_id') . " ORDER BY rack_id LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'racks', "1=1" . apiChangedSql('rack') . apiClientScopeSql('rack_client_id'), 'rack_id');
 }
 
 // Output

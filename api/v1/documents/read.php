@@ -12,7 +12,7 @@ if (isset($_GET['document_id'])) {
 
 } else {
     // All documents (by client ID if given, or all in general if key permits)
-    $sql = mysqli_query($mysqli, "SELECT * FROM documents WHERE document_archived_at IS NULL AND 1=1 " . apiClientScopeSql('document_client_id') . " ORDER BY document_id LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'documents', "document_archived_at IS NULL" . apiChangedSql('document') . apiClientScopeSql('document_client_id'), 'document_id');
 }
 
 // Output

@@ -7,6 +7,9 @@ require_once '../require_get_method.php';
 // Archived ones only when asked for (?archived=1)
 $archived_query = intval($_GET['archived'] ?? 0) === 1 ? '' : 'AND service_archived_at IS NULL';
 
+// Every list: changed since a time if asked, and only what the key can see
+$and = apiChangedSql('service') . apiClientScopeSql('service_client_id');
+
 if (isset($_GET['service_id'])) {
     // Specific service via ID (single)
     $id = intval($_GET['service_id']);
@@ -15,15 +18,15 @@ if (isset($_GET['service_id'])) {
 } elseif (isset($_GET['service_name'])) {
     // Service by name
     $name = mysqli_real_escape_string($mysqli, $_GET['service_name']);
-    $sql = mysqli_query($mysqli, "SELECT * FROM services WHERE service_name = '$name' $archived_query " . apiClientScopeSql('service_client_id') . " ORDER BY service_id LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'services', "service_name = '$name' $archived_query " . $and, 'service_id');
 
 } elseif (isset($_GET['review_due'])) {
     // Due for review in the next 30 days, or overdue
-    $sql = mysqli_query($mysqli, "SELECT * FROM services WHERE " . serviceReviewDueSql() . " AND service_archived_at IS NULL " . apiClientScopeSql('service_client_id') . " ORDER BY service_review_due LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'services', serviceReviewDueSql() . ' AND service_archived_at IS NULL' . $and, 'service_id', 'service_review_due');
 
 } else {
     // All services (by client ID or all in general if key permits)
-    $sql = mysqli_query($mysqli, "SELECT * FROM services WHERE 1=1 $archived_query " . apiClientScopeSql('service_client_id') . " ORDER BY service_id LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'services', "1=1 $archived_query" . $and, 'service_id');
 }
 
 // Output

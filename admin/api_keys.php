@@ -73,6 +73,7 @@ $csrf = $_SESSION['csrf_token'];
     <div class="card-header bg-dark py-2">
         <h3 class="card-title my-2"><i class="fas fa-fw fa-key me-2"></i>API Keys</h3>
         <div class="card-tools">
+            <a class="btn btn-outline-light me-1" href="https://docs.itflow.org/api/overview" target="_blank" rel="noopener" title="Every endpoint in the docs, with samples and a Try It button"><i class="fas fa-fw fa-book"></i><span class="d-none d-lg-inline ms-2">API Reference</span></a>
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/api/api_key_add.php"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New API Key</span></button>
         </div>
     </div>

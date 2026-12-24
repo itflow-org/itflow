@@ -7,6 +7,8 @@ if ($_SERVER['REQUEST_METHOD'] !== "GET") {
     exit();
 }
 
+require_once __DIR__ . '/read_list.php';
+
 // Wildcard client ID for most SELECT queries, unless otherwise specified (and allowed)
 if ($client_id == 0) {
     if (isset($_GET['client_id'])) {

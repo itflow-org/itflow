@@ -9,6 +9,10 @@
 if ($sql && mysqli_num_rows($sql) > 0) {
     $return_arr['success'] = "True";
     $return_arr['count'] = mysqli_num_rows($sql);
+    // A list's (api/v1/read_list.php) - how many match in all, this page's or not
+    if (isset($api_total)) {
+        $return_arr['total'] = $api_total;
+    }
     $return_arr['data'] = [];
 
     // Written out a few hundred records at a time, each lot with what the endpoint adds to them below - the same JSON

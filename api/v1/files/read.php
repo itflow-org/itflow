@@ -24,10 +24,10 @@ if (isset($_GET['folder_id'])) {
 }
 
 // Not where it is kept on the server
-$sql = mysqli_query($mysqli, "SELECT file_id, file_name, file_description, file_ext, file_size, file_mime_type, file_favorite, file_created_at, file_updated_at,
-        file_archived_at, file_accessed_at, file_created_by, file_folder_id, folder_name, file_client_id
-    FROM files LEFT JOIN folders ON folder_id = file_folder_id AND file_folder_id > 0
-    WHERE $where " . apiClientScopeSql('file_client_id') . " ORDER BY file_created_at DESC, file_id DESC LIMIT $limit OFFSET $offset");
+$sql = apiList('file_id, file_name, file_description, file_ext, file_size, file_mime_type, file_favorite, file_created_at, file_updated_at,
+        file_archived_at, file_accessed_at, file_created_by, file_folder_id, folder_name, file_client_id',
+    'files LEFT JOIN folders ON folder_id = file_folder_id AND file_folder_id > 0',
+    $where . apiClientScopeSql('file_client_id'), 'file_id', 'file_created_at DESC, file_id DESC');
 
 // Output
 require_once "../read_output.php";

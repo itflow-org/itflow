@@ -22,7 +22,7 @@ if (isset($_GET['contact_id'])) {
 
 } else {
     // All contacts (by client ID, or all in general if key permits)
-    $sql = mysqli_query($mysqli, "SELECT * FROM contacts WHERE 1=1 " . apiClientScopeSql('contact_client_id') . " ORDER BY contact_id LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'contacts', "1=1" . apiChangedSql('contact') . apiClientScopeSql('contact_client_id'), 'contact_id');
 }
 
 // Output

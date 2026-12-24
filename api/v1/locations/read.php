@@ -12,7 +12,7 @@ if (isset($_GET['location_id'])) {
 
 } else {
     // All locations (by client ID if given, or all in general if key permits)
-    $sql = mysqli_query($mysqli, "SELECT * FROM locations WHERE location_archived_at IS NULL AND 1=1 " . apiClientScopeSql('location_client_id') . " ORDER BY location_id LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'locations', "location_archived_at IS NULL" . apiChangedSql('location') . apiClientScopeSql('location_client_id'), 'location_id');
 }
 
 // Output

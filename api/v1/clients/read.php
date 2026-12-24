@@ -11,7 +11,7 @@ if (isset($_GET['client_name'])) {
 
 } else {
     // All clients (by client ID if given, or all in general if key permits)
-    $sql = mysqli_query($mysqli, "SELECT * FROM clients WHERE 1=1 " . apiClientScopeSql('client_id') . " ORDER BY client_id LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'clients', "1=1" . apiChangedSql('client') . apiClientScopeSql('client_id'), 'client_id');
 }
 
 // Output

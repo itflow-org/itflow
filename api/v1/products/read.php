@@ -14,7 +14,7 @@ if (isset($_GET['product_id'])) {
 
 } else {
     // All products
-    $sql = mysqli_query($mysqli, "SELECT * FROM products ORDER BY product_id LIMIT $limit OFFSET $offset");
+    $sql = apiList('*', 'products', '1=1' . apiChangedSql('product'), 'product_id');
 }
 
 // Output

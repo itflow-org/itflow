@@ -26,10 +26,9 @@ if (!$network_id && !$ip_id) {
     exit();
 }
 
-$sql = mysqli_query($mysqli, "SELECT network_ips.*, network_name, network, network_client_id
-    FROM network_ips JOIN networks ON network_id = ip_network_id
-    WHERE " . ($ip_id ? "ip_id = $ip_id" : "ip_network_id = $network_id") . " " . apiClientScopeSql('network_client_id') . "
-    ORDER BY INET_ATON(ip_address) IS NULL, INET_ATON(ip_address), ip_address LIMIT $limit OFFSET $offset");
+$sql = apiList('network_ips.*, network_name, network, network_client_id', 'network_ips JOIN networks ON network_id = ip_network_id',
+    ($ip_id ? "ip_id = $ip_id" : "ip_network_id = $network_id") . apiClientScopeSql('network_client_id'),
+    'ip_id', 'INET_ATON(ip_address) IS NULL, INET_ATON(ip_address), ip_address');
 
 // Output
 require_once "../read_output.php";
