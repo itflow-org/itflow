@@ -1,6 +1,7 @@
 <?php
 
 // Variable assignment from POST (or: blank/from DB is updating)
+$network_row = $network_row ?? null;
 
 if (isset($_POST['network_name'])) {
     $name = escapeSql($_POST['network_name']);

@@ -22,7 +22,7 @@ if (isset($_GET['software_id'])) {
 
 } elseif (isset($_GET['software_type'])) {
     // Software via type
-    $type = intval($_GET['software_type']);
+    $type = escapeSql($_GET['software_type']);
     $sql = mysqli_query($mysqli, "SELECT * FROM software WHERE software_type = '$type' AND software_archived_at IS NULL AND 1=1 " . apiClientScopeSql('software_client_id') . " ORDER BY software_id LIMIT $limit OFFSET $offset");
 
 } else {
