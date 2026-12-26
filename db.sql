@@ -573,6 +573,34 @@ CREATE TABLE `backups` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `browser_addons`
+--
+
+DROP TABLE IF EXISTS `browser_addons`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `browser_addons` (
+  `addon_id` int(11) NOT NULL AUTO_INCREMENT,
+  `addon_user_id` int(11) NOT NULL,
+  `addon_name` varchar(200) NOT NULL,
+  `addon_pending` tinyint(1) NOT NULL DEFAULT 1,
+  `addon_token` char(64) NOT NULL,
+  `addon_vault` varchar(255) NOT NULL DEFAULT '',
+  `addon_stamp` char(64) NOT NULL DEFAULT '',
+  `addon_tries` int(11) NOT NULL DEFAULT 0,
+  `addon_session` char(64) NOT NULL DEFAULT '',
+  `addon_session_vault` varchar(255) NOT NULL DEFAULT '',
+  `addon_session_expires_at` datetime DEFAULT NULL,
+  `addon_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `addon_used_at` datetime DEFAULT NULL,
+  `addon_used_ip` varchar(45) NOT NULL DEFAULT '',
+  PRIMARY KEY (`addon_id`),
+  UNIQUE KEY `addon_token` (`addon_token`),
+  KEY `addon_user_id` (`addon_user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `budget`
 --
 

@@ -452,3 +452,66 @@ if (isset($_GET['delete_your_passkey'])) {
     redirect("user_security.php");
 
 }
+
+/*
+ * The browser add-on (functions/browser_addon.php) - connecting a browser takes their password, as
+ * adding a passkey does, and goes back with the code the add-on trades in for its own way in.
+ */
+if (isset($_POST['connect_your_browser_addon'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_credential');
+
+    if (!browserAddonReady() || !moduleOn('itdoc')) {
+        flashAlert('The browser add-on can\'t be connected right now - ask an administrator', 'error');
+        redirect("user_security.php");
+    }
+
+    $password = (string) ($_POST['current_password'] ?? '');
+    [$password_ok, $password_message, $me] = passkeyPasswordCheck($session_user_id, $password, 'connect a browser');
+    if (!$password_ok) {
+        flashAlert($password_message, 'error');
+        redirect("user_security.php?connect_addon=1");
+    }
+
+    // The vault key - from this session, or their copy with the password when a passkey or provider sign-in left it locked
+    $master = vaultSessionMaster();
+    if ($master === false && trim((string) $me['user_specific_encryption_ciphertext']) !== '') {
+        $master = decryptUserSpecificKey($me['user_specific_encryption_ciphertext'], $password);
+    }
+    if (!is_string($master)) {
+        flashAlert('Your copy of the vault key did not open, so there would be no credentials to show - ask an administrator to set your password again', 'error');
+        redirect("user_security.php");
+    }
+
+    $name = mb_substr(trim(strip_tags((string) ($_POST['addon_name'] ?? ''))), 0, BROWSER_ADDON_NAME_MAX);
+    if ($name === '') {
+        $name = browserAddonDefaultName($_SERVER['HTTP_USER_AGENT'] ?? '');
+    }
+    $_SESSION['browser_addon_code'] = browserAddonCode($session_user_id, $name, $master);
+
+    logAudit("User Account", "Edit", "$session_name made a code to connect the browser add-on in " . escapeSql($name));
+    userNotifyChange($me['user_name'], $me['user_email'], "a browser ($name) was let in to your credentials with the ITFlow add-on");
+
+    redirect("user_security.php#browserAddon");
+
+}
+
+if (isset($_GET['disconnect_your_browser_addon'])) {
+
+    validateCSRFToken();
+
+    $name = browserAddonRemove($session_user_id, $_GET['disconnect_your_browser_addon']);
+    if ($name === '') {
+        flashAlert('That one is already gone', 'error');
+        redirect("user_security.php");
+    }
+
+    logAudit("User Account", "Edit", "$session_name disconnected the browser add-on in " . escapeSql($name));
+
+    flashAlert("<strong>" . escapeHtml($name) . "</strong> disconnected - its add-on can no longer open your credentials", 'error');
+
+    redirect("user_security.php");
+
+}

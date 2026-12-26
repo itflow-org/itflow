@@ -307,12 +307,13 @@ function securityKeysForget($user_id) {
     }
 }
 
-/** Take away all of a user's passkeys, and security keys - when two-step sign-in is reset, they are archived, or their account goes. How many passkeys. */
+/** Take away all of a user's passkeys, security keys and connected browsers - when two-step sign-in is reset, they are archived, or their account goes. How many passkeys. */
 function passkeysForget($user_id) {
     global $mysqli;
     $user_id = intval($user_id);
     $count = passkeyCount($user_id);
     mysqli_query($mysqli, "DELETE FROM user_passkeys WHERE passkey_user_id = $user_id");
+    browserAddonsForget($user_id);
     return $count;
 }
 

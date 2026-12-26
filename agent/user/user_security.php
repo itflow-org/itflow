@@ -2,9 +2,10 @@
 
 /*
  * Your account > Security - your password, multi-factor authentication with
- * your security keys, your passkeys, and the browsers that skip your MFA code.
- * Changing the password, turning MFA off and adding a passkey or a security key
- * take your current password; you are emailed each time.
+ * your security keys, your passkeys, the browsers connected with the ITFlow
+ * add-on, and the ones that skip your MFA code. Changing the password, turning
+ * MFA off, adding a passkey or a security key and connecting a browser take your
+ * current password; you are emailed each time.
  */
 
 require_once "includes/inc_all_user.php";
@@ -28,6 +29,12 @@ foreach ($passkeys_ready ? passkeyList($session_user_id) : [] as $passkey) {
         $security_keys[] = $passkey;
     }
 }
+
+// Browsers with the ITFlow add-on (functions/browser_addon.php) - and the code for one just connected, shown the once
+$addons_on = browserAddonReady() && moduleOn('itdoc') && credentialCan(1);
+$addons = browserAddonList($session_user_id);
+$addon_code = (string) ($_SESSION['browser_addon_code'] ?? '');
+unset($_SESSION['browser_addon_code']);
 
 /** A passkey or security key in its card, with Rename and Remove. */
 function securityPasskeyRow(array $passkey) {
@@ -180,6 +187,57 @@ function securityPasskeyRow(array $passkey) {
         </div>
     <?php } ?>
 
+    <?php if ($addons_on || $addons) { ?>
+        <!-- Browsers with the ITFlow add-on -->
+        <div class="col-12" id="browserAddon">
+            <div class="card mb-0">
+                <div class="card-header bg-dark py-2">
+                    <h3 class="card-title my-2"><i class="fas fa-fw fa-puzzle-piece me-2"></i>Browser add-on</h3>
+                    <?php if ($addons_on) { ?>
+                        <div class="card-tools">
+                            <button type="button" class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#connectBrowserModal"><i class="fas fa-plus me-2"></i>Connect a Browser</button>
+                        </div>
+                    <?php } ?>
+                </div>
+                <?php if ($addon_code !== '') { ?>
+                    <!-- The add-on reads the code from data-itflow-addon-code in the tab it opened -->
+                    <div class="card-body border-bottom">
+                        <label class="form-label" for="browserAddonCode">Your code</label>
+                        <div class="input-group" style="max-width: 36rem;">
+                            <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
+                            <input type="text" class="form-control font-monospace" id="browserAddonCode" value="<?= escapeHtml($addon_code) ?>" data-itflow-addon-code="<?= escapeHtml($addon_code) ?>" readonly>
+                            <button type="button" class="btn btn-outline-secondary clipboardjs" title="Copy code" data-clipboard-text="<?= escapeHtml($addon_code) ?>"><i class="far fa-copy"></i></button>
+                        </div>
+                        <div class="form-text">The add-on takes it by itself when it opened this page. If it doesn't, paste it there - it works once, for <?= BROWSER_ADDON_CODE_MINUTES ?> minutes.</div>
+                    </div>
+                <?php } ?>
+                <?php if ($addons) { ?>
+                    <ul class="list-group list-group-flush">
+                        <?php foreach ($addons as $addon) { ?>
+                            <li class="list-group-item d-flex align-items-center gap-3">
+                                <i class="fas fa-fw fa-puzzle-piece fa-lg text-body-secondary"></i>
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="text-truncate"><?= escapeHtml($addon['addon_name']) ?></div>
+                                    <div class="small text-body-secondary">
+                                        Connected <?= escapeHtml(date('M j, Y', strtotime($addon['addon_created_at']))) ?>
+                                        <?php if ($addon['addon_used_at']) { ?>
+                                            · used <span title="<?= formatDateTime($addon['addon_used_at']) ?>"><?= escapeHtml(timeAgo($addon['addon_used_at'])) ?></span> from <span class="font-monospace"><?= escapeHtml($addon['addon_used_ip']) ?></span>
+                                        <?php } ?>
+                                    </div>
+                                </div>
+                                <a class="btn btn-sm btn-outline-danger confirm-link" data-confirm-title="Disconnect this browser?" href="post.php?disconnect_your_browser_addon=<?= intval($addon['addon_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Its add-on can no longer open your credentials">Disconnect</a>
+                            </li>
+                        <?php } ?>
+                    </ul>
+                <?php } elseif ($addon_code === '') { ?>
+                    <div class="card-body small text-body-secondary">
+                        None yet. With the ITFlow add-on for Firefox, your credentials are filled in on the sites they are for, and new logins are saved to the client they belong to. Install it, click its button, and it brings you back here to connect.
+                    </div>
+                <?php } ?>
+            </div>
+        </div>
+    <?php } ?>
+
     <!-- Remembered browsers -->
     <div class="col-12">
         <div class="card mb-0">
@@ -244,6 +302,18 @@ function securityPasskeyRow(array $passkey) {
     } ?>
     <script src="<?= staticFileUrl('/js/passkey.js') ?>"></script>
 <?php } ?>
+
+<?php if ($addons_on) {
+    require_once "modals/user_browser_addon_modal.php";
+    // Opened by the add-on, to connect this browser
+    if (isset($_GET['connect_addon']) && $addon_code === '') { ?>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('connectBrowserModal')).show();
+            });
+        </script>
+    <?php }
+} ?>
 
 <script>
 (function () {

@@ -6,7 +6,7 @@ This file documents all notable changes made to ITFlow.
 
 ### Upgrading to 26.12.15
 
-Update from Maintenance > Update as usual - it has four database updates: 4.9.2 adds indexes to tickets and ticket replies, 4.9.3 widens the one on reply dates, 4.9.4 clears what sent email older than 30 days said and gives the mail queue's space back, and 4.9.5 makes room for security keys. On a big install they take a few seconds.
+Update from Maintenance > Update as usual - it has five database updates: 4.9.2 adds indexes to tickets and ticket replies, 4.9.3 widens the one on reply dates, 4.9.4 clears what sent email older than 30 days said and gives the mail queue's space back, 4.9.5 makes room for security keys, and 4.9.6 for the browser add-on. On a big install they take a few seconds.
 
 - On nginx, where ITFlow's .htaccess files aren't read, compression is the site's own: add `gzip on;` and `gzip_types text/plain text/css text/javascript application/javascript application/json image/svg+xml;` to its `server` block, as Install by hand now shows.
 - 26.12.14 moved the vendors on your own company's client record to your own, so one you had in both places is in **Ours** twice - and is when you update straight from 26.12.13 or earlier. Merge any you see: tick the two in **Vendors** and click **Bulk Action > Merge into One**.
@@ -47,6 +47,9 @@ Update from Maintenance > Update as usual - it has four database updates: 4.9.2 
 - API: `order=newest` puts the last one added first, and a list says how many match in all, as `total` - `tickets/read.php?open=1&limit=1` gives how many tickets are open. Calls without the new parameters answer as before, with `total` added.
 - API: the docs have the whole reference as an OpenAPI file, to import into Postman, Bruno and other tools, and as Swagger 2.0 for a custom connector in Power Automate or Power Apps. **Admin > Users > API Keys** links to the reference.
 - API: licenses can be listed by type - `software_type` on `software/read.php` found nothing, whatever the type.
+- Browser add-on: with the ITFlow add-on for Firefox, your credentials are filled in on the sites they are for. Its button lists the ones for the page you're on, client first - so on a firewall at 192.168.1.1, or Microsoft 365's sign-in, you pick whose it is - and searches all the rest, to fill in or copy a username, password or 2FA code. Pick a client in it to see only theirs.
+- Browser add-on: sign in to a site ITFlow has no login for and it offers to save it to a client; with a new password for one it has, it offers to update that one, and the old password goes under its earlier ones.
+- Browser add-on: connect a browser under **Account > Security > Browser add-on** with your password, then choose a PIN for it. It locks when you're away and when Firefox closes, five wrong PINs disconnect it, and so does changing your ITFlow password. It shows what your role and clients let you see, and every password it opens is in the audit log.
 
 ### Developer Updates
 
@@ -89,6 +92,9 @@ Update from Maintenance > Update as usual - it has four database updates: 4.9.2 
 - api/v1/read_list.php (new, required by require_get_method.php): `apiList($columns, $from, $where, $id, $order, $counted)` runs a list's page - `order=newest` or `oldest` on the ones ordered by their id - and sets `$api_total`, which read_output.php writes as `total`: a `COUNT(*)` only when the page is full, as a shorter one is the last. Every ticket's replies together aren't counted, as it took 0.1 seconds a call at 80,000. `apiIdsSql()`, `apiWordsSql()`, `apiYesNoSql()`, `apiDaysSql()` and `apiChangedSql()` make the filters' SQL from the address, and answer 400 through `apiFormRefuse()` to a value they can't use. 31 read.php files list through it, each with the same statement as before when no new parameter is sent.
 - `changed_since` goes by `*_updated_at` and `*_created_at`, a ticket's by `ticket_reply_created_at` too and a transfer's by its expense's. Certificates, domains, files and network addresses don't take it: nightly jobs and downloads write to the first three with nothing changed. agent/includes/inc_all_client.php keeps `client_updated_at` as it was when it sets `client_accessed_at` - opening a client counted as changing it.
 - api/v1/networks/network_model.php sets `$network_row` when there is none: each field a create left out put an undefined variable warning in PHP's error log.
+- Browser add-on (functions/browser_addon.php, api/browser/addon.php): database 4.9.6 adds `browser_addons`, a row for each browser an agent connects - a digest of its token, and the vault key sealed with `vaultKeySeal()` under the key the add-on works out from its PIN and a secret of its own. Unlocking it seals a second copy under a session secret for up to 12 hours. The vault key itself never goes to the add-on.
+- api/browser/addon.php opens the agent's vault for the request in place of a session's, so it goes through `credentialFormSet()`, `credentialPasswordKeep()`, `credentialCan()` and `clientScopeSql()` as the pages do. It takes no cookie, and answers a locked add-on or a wrong PIN with a 200 and a reason, as a run of 401s gets an address banned by a firewall such as CrowdSec.
+- `passkeysForget()` (functions/passkey.php) disconnects the user's browsers too - an MFA reset, archiving and the incident-response reset go through it.
 
 ## [26.12.14]
 
