@@ -206,7 +206,7 @@ function modulePaths() {
             'agent/modals/asset/', 'agent/modals/credential/', 'agent/modals/network/', 'agent/modals/rack/', 'agent/modals/certificate/', 'agent/modals/domain/',
             'agent/modals/software/', 'agent/modals/service/', 'agent/modals/document/', 'agent/modals/file/', 'agent/modals/folder/',
             'admin/asset_types.php', 'admin/document_templates.php', 'admin/document_template.php', 'admin/software_templates.php', 'admin/software_template.php',
-            'admin/vendor_templates.php', 'admin/vendor_template.php', 'admin/network_platforms.php', 'admin/settings_warranty.php',
+            'admin/vendor_templates.php', 'admin/vendor_template.php', 'admin/network_platforms.php', 'admin/settings_warranty.php', 'admin/browser_addons.php',
             'admin/modals/asset_type/', 'admin/modals/document_template/', 'admin/modals/software_template/', 'admin/modals/vendor_template/',
             'client/assets.php', 'client/asset.php', 'client/licenses.php', 'client/domains.php', 'client/certificates.php', 'client/documents.php',
             'client/document.php', 'client/document_add.php', 'client/file.php',
@@ -388,11 +388,12 @@ function adminNavGroups() {
     $rmm_clients = basename($_SERVER['PHP_SELF'] ?? '') === 'rmm_clients.php' && function_exists('rmmFamily') && function_exists('rmmProviderRow')
         ? rmmFamily(rmmProviderRow($_GET['provider_id'] ?? 0) ?? '') : '';
     return $groups = [
-        'users' => ['label' => 'Users', 'icon' => 'fa-users', 'pages' => [
+        'users' => ['label' => 'Users', 'icon' => 'fa-users', 'pages' => array_values(array_filter([
             ['file' => 'users.php', 'icon' => 'fa-users', 'label' => 'Users'],
             ['file' => 'roles.php', 'icon' => 'fa-user-shield', 'label' => 'Roles'],
             ['file' => 'api_keys.php', 'icon' => 'fa-key', 'label' => 'API Keys'],
-        ]],
+            $itdoc ? ['file' => 'browser_addons.php', 'icon' => 'fa-puzzle-piece', 'label' => 'Browser Add-on'] : null,
+        ]))],
         'lists' => ['label' => 'Lists', 'icon' => 'fa-list', 'pages' => array_values(array_filter([
             ['file' => 'tags.php', 'icon' => 'fa-tags', 'label' => 'Tags'],
             ['file' => 'categories.php', 'icon' => 'fa-list-ul', 'label' => 'Categories'],

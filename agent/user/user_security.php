@@ -33,6 +33,7 @@ foreach ($passkeys_ready ? passkeyList($session_user_id) : [] as $passkey) {
 // Browsers with the ITFlow add-on (functions/browser_addon.php) - and the code for one just connected, shown the once
 $addons_on = browserAddonReady() && moduleOn('itdoc') && credentialCan(1);
 $addons = browserAddonList($session_user_id);
+$addon_install = $addons_on ? browserAddonInstall($_SERVER['HTTP_USER_AGENT'] ?? '') : null;
 $addon_code = (string) ($_SESSION['browser_addon_code'] ?? '');
 unset($_SESSION['browser_addon_code']);
 
@@ -195,6 +196,9 @@ function securityPasskeyRow(array $passkey) {
                     <h3 class="card-title my-2"><i class="fas fa-fw fa-puzzle-piece me-2"></i>Browser add-on</h3>
                     <?php if ($addons_on) { ?>
                         <div class="card-tools">
+                            <?php if ($addon_install) { ?>
+                                <a class="btn btn-outline-light me-1" href="<?= escapeHtml($addon_install['url']) ?>"<?= $addon_install['store'] ? ' target="_blank" rel="noopener"' : '' ?> title="Install the ITFlow add-on in this browser"><i class="fas fa-fw fa-download"></i><span class="d-none d-md-inline ms-2">Get It for <?= escapeHtml($addon_install['browser']) ?></span></a>
+                            <?php } ?>
                             <button type="button" class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#connectBrowserModal"><i class="fas fa-plus me-2"></i>Connect a Browser</button>
                         </div>
                     <?php } ?>
@@ -209,6 +213,16 @@ function securityPasskeyRow(array $passkey) {
                             <button type="button" class="btn btn-outline-secondary clipboardjs" title="Copy code" data-clipboard-text="<?= escapeHtml($addon_code) ?>"><i class="far fa-copy"></i></button>
                         </div>
                         <div class="form-text">The add-on takes it by itself when it opened this page. If it doesn't, paste it there - it works once, for <?= BROWSER_ADDON_CODE_MINUTES ?> minutes.</div>
+                    </div>
+                <?php } ?>
+                <?php if (isset($_GET['update_addon']) && $addon_install && !$addon_install['store']) { ?>
+                    <!-- Opened by the add-on, when ITFlow has a newer one. Firefox takes it from a link that is clicked, and from nowhere else -->
+                    <div class="card-body border-bottom d-flex flex-wrap flex-md-nowrap align-items-center gap-3">
+                        <div class="flex-grow-1 min-w-0">
+                            <strong>Version <?= escapeHtml(browserAddonFirefoxVersion()) ?> is ready</strong>
+                            <div class="small text-body-secondary">Firefox asks you to allow this site, then to add it. This browser stays connected, with the same PIN.</div>
+                        </div>
+                        <a class="btn btn-primary fw-bold" href="<?= escapeHtml($addon_install['url']) ?>" autofocus><i class="fas fa-download me-2"></i>Update</a>
                     </div>
                 <?php } ?>
                 <?php if ($addons) { ?>
@@ -231,7 +245,7 @@ function securityPasskeyRow(array $passkey) {
                     </ul>
                 <?php } elseif ($addon_code === '') { ?>
                     <div class="card-body small text-body-secondary">
-                        None yet. With the ITFlow add-on for Firefox, your credentials are filled in on the sites they are for, and new logins are saved to the client they belong to. Install it, click its button, and it brings you back here to connect.
+                        None yet. With the ITFlow add-on in your browser, your credentials are filled in on the sites they are for, and new logins are saved to the client they belong to. <?= $addon_install ? 'Get it for ' . escapeHtml($addon_install['browser']) . ' above, then' : 'Install it, then' ?> follow its page - it brings you back here to connect.
                     </div>
                 <?php } ?>
             </div>

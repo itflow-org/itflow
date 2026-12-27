@@ -1,8 +1,8 @@
 <?php
 
 /*
- * ITFlow - the browser add-on (database 4.9.6, browser_addons): an agent's credentials in Firefox -
- * found by the site they are on, filled in, copied, and saved from a sign-in form.
+ * ITFlow - the browser add-on (database 4.9.6 and 4.9.7, browser_addons): an agent's credentials in
+ * Firefox, Chrome and Edge - found by the site they are on, filled in, copied, and saved from a sign-in form.
  *
  * Connecting one. The add-on opens Your account > Security, where the agent types their password and
  * connects the browser (connect_your_browser_addon, agent/user/post/profile.php). That makes a code
@@ -21,10 +21,16 @@
  *   - Unlocked, the add-on holds a session secret in memory for up to BROWSER_ADDON_SESSION_HOURS, and
  *     the row a second copy of the vault key sealed under that. Locking it empties both.
  *
- * What ends it: Disconnect, in either place; a new password (userSessionStamp()); and resetting the
+ * What ends it: Disconnect, in either place, or by an admin in Admin > Users > Browser Add-on; a new password (userSessionStamp()); and resetting the
  * agent's MFA or archiving them (passkeysForget()). A disabled agent is turned away until enabled again.
  * After the vault is re-keyed, a browser's copy of the old key moves on the next time it is unlocked,
  * as an agent's does at sign-in - one that hasn't been by the time the old key is gone connects again.
+ *
+ * Where agents get it. Firefox installs a copy Mozilla has signed from any website, so ITFlow comes with
+ * one, BROWSER_ADDON_FILE, and hands it out itself (api/browser/install.php), from Your account > Security.
+ * Each answer tells the add-on what version that is, and it opens that page to update. Chrome and Edge only
+ * take add-ons from their stores, which update them too - their listings' addresses go in the two below.
+ * browser_addon/README.md has how to make and sign each.
  */
 
 const BROWSER_ADDON_CODE_MINUTES = 10;
@@ -32,8 +38,12 @@ const BROWSER_ADDON_PIN_TRIES = 5;
 const BROWSER_ADDON_SESSION_HOURS = 12;
 const BROWSER_ADDON_NAME_MAX = 100;
 const BROWSER_ADDON_CODE_PREFIX = 'itflow-';
+const BROWSER_ADDON_ID = 'browser-addon@itflow.org';
+const BROWSER_ADDON_FILE = 'browser_addon/itflow-browser-addon.xpi';
+const BROWSER_ADDON_CHROME_STORE = '';
+const BROWSER_ADDON_EDGE_STORE = ''; // empty sends Edge to Chrome's, which it can install from too
 
-/** Is browser_addons there yet (database update 4.9.6)? */
+/** Is browser_addons there yet, as it is now (database update 4.9.7)? */
 function browserAddonReady() {
     global $mysqli;
     static $ready = null;
@@ -44,9 +54,48 @@ function browserAddonReady() {
             $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1"));
             $version = (string) ($row[0] ?? '0');
         }
-        $ready = version_compare($version, '4.9.6', '>=');
+        $ready = version_compare($version, '4.9.7', '>=');
     }
     return $ready;
+}
+
+/** The version the add-on says it is, or '' when that isn't one. */
+function browserAddonVersion($text) {
+    return is_string($text) && preg_match('/^\d{1,5}(\.\d{1,5}){1,3}$/D', $text) ? $text : '';
+}
+
+/** The version of the Firefox add-on ITFlow comes with - '' when there is none, or Mozilla hasn't signed it and Firefox wouldn't take it. */
+function browserAddonFirefoxVersion() {
+    static $version = null;
+    if ($version === null) {
+        $version = '';
+        $file = dirname(__DIR__) . '/' . BROWSER_ADDON_FILE;
+        $zip = class_exists('ZipArchive') && is_file($file) ? new ZipArchive() : null;
+        if ($zip && $zip->open($file) === true) {
+            $manifest = json_decode((string) $zip->getFromName('manifest.json'), true);
+            $signed = $zip->locateName('META-INF/mozilla.rsa') !== false || $zip->locateName('META-INF/cose.sig') !== false;
+            if ($signed && ($manifest['browser_specific_settings']['gecko']['id'] ?? '') === BROWSER_ADDON_ID) {
+                $version = browserAddonVersion($manifest['version'] ?? '');
+            }
+            $zip->close();
+        }
+    }
+    return $version;
+}
+
+/** Where the browser that is asking gets the add-on - ['browser', 'url', 'store'] - or null when there is nowhere for it yet. */
+function browserAddonInstall($user_agent) {
+    $user_agent = (string) $user_agent;
+    if (preg_match('/Android|Mobile|iPhone|iPad/i', $user_agent)) {
+        return null;
+    }
+    if (str_contains($user_agent, 'Firefox/')) {
+        $version = browserAddonFirefoxVersion();
+        return $version === '' ? null : ['browser' => 'Firefox', 'url' => '/api/browser/install.php?v=' . $version, 'store' => false];
+    }
+    $edge = str_contains($user_agent, 'Edg/');
+    $store = $edge && BROWSER_ADDON_EDGE_STORE !== '' ? BROWSER_ADDON_EDGE_STORE : BROWSER_ADDON_CHROME_STORE;
+    return $store === '' || !str_contains($user_agent, 'Chrome/') ? null : ['browser' => $edge ? 'Edge' : 'Chrome', 'url' => $store, 'store' => true];
 }
 
 /** What a browser is called when no name is given - "Firefox on Windows". */
@@ -56,16 +105,27 @@ function browserAddonDefaultName($user_agent) {
     return ($browser === '-' || $browser === '' ? 'Browser' : $browser) . ($os === '-' || $os === '' ? '' : " on $os");
 }
 
-/** An agent's connected browsers, last used first. Codes nobody used in time, and browsers a new password ended, are cleared out on the way. */
+/** Clear out codes nobody used in time, and browsers a new password ended - one agent's, or everyone's. */
+function browserAddonsTidy($user_id = 0) {
+    global $mysqli;
+    $user_id = intval($user_id);
+    mysqli_query($mysqli, "DELETE FROM browser_addons WHERE addon_pending = 1 AND addon_created_at < NOW() - INTERVAL " . BROWSER_ADDON_CODE_MINUTES . " MINUTE");
+    $sql = mysqli_query($mysqli, "SELECT DISTINCT addon_user_id, user_password FROM browser_addons LEFT JOIN users ON user_id = addon_user_id
+        WHERE addon_pending = 0" . ($user_id ? " AND addon_user_id = $user_id" : ''));
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $stamp = escapeSql(userSessionStamp((string) $row['user_password']));
+        mysqli_query($mysqli, "DELETE FROM browser_addons WHERE addon_user_id = " . intval($row['addon_user_id']) . " AND addon_pending = 0 AND addon_stamp <> '$stamp'");
+    }
+}
+
+/** An agent's connected browsers, last used first. */
 function browserAddonList($user_id) {
     global $mysqli;
     if (!browserAddonReady()) {
         return [];
     }
     $user_id = intval($user_id);
-    $stamp = userSessionStamp(getFieldById('users', $user_id, 'user_password'));
-    mysqli_query($mysqli, "DELETE FROM browser_addons WHERE addon_pending = 1 AND addon_created_at < NOW() - INTERVAL " . BROWSER_ADDON_CODE_MINUTES . " MINUTE");
-    mysqli_query($mysqli, "DELETE FROM browser_addons WHERE addon_user_id = $user_id AND addon_pending = 0 AND addon_stamp <> '$stamp'");
+    browserAddonsTidy($user_id);
     $rows = [];
     $sql = mysqli_query($mysqli, "SELECT addon_id, addon_name, addon_created_at, addon_used_at, addon_used_ip FROM browser_addons
         WHERE addon_user_id = $user_id AND addon_pending = 0 ORDER BY COALESCE(addon_used_at, addon_created_at) DESC, addon_id DESC");

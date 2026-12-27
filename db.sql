@@ -583,6 +583,7 @@ CREATE TABLE `browser_addons` (
   `addon_id` int(11) NOT NULL AUTO_INCREMENT,
   `addon_user_id` int(11) NOT NULL,
   `addon_name` varchar(200) NOT NULL,
+  `addon_version` varchar(30) NOT NULL DEFAULT '',
   `addon_pending` tinyint(1) NOT NULL DEFAULT 1,
   `addon_token` char(64) NOT NULL,
   `addon_vault` varchar(255) NOT NULL DEFAULT '',

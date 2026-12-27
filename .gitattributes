@@ -36,6 +36,7 @@
 *.eot   binary
 *.crt   binary
 *.ser   binary
+*.xpi   binary
 *.z     binary
 
 # Vendored third-party code is preserved byte-for-byte as shipped upstream.

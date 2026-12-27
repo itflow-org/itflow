@@ -3,7 +3,7 @@
 /*
  * ITFlow - what the browser add-on calls (functions/browser_addon.php). Each call is a POST with an
  * action and the browser's token; the ones that open the vault also carry the secret of its unlocked
- * session. No cookie counts here, so a website can't make a call in an agent's name. The add-on sends
+ * session, and says which version the add-on is. No cookie counts here, so a website can't make a call in an agent's name. The add-on sends
  * its fields as a file beside the post, as ITFlow's pages do (functions/request_fields.php), so a
  * firewall doesn't take a password for an attack.
  *
@@ -100,6 +100,7 @@ while ($row = mysqli_fetch_assoc($sql_addon_clients)) {
     }
 }
 $addon_name = (string) $addon['addon_name'];
+$addon_version = browserAddonVersion($_POST['version'] ?? '');
 
 // A new password ends every sign-in made before it, this one too
 if (!$addon_connecting && !hash_equals($addon['addon_stamp_now'], (string) $addon['addon_stamp'])) {
@@ -137,6 +138,7 @@ $addon_about = [
     'can_save' => credentialCan(2),
     'accent' => browserAddonAccent($config_theme ?? ''),
     'hours' => BROWSER_ADDON_SESSION_HOURS,
+    'latest' => browserAddonFirefoxVersion(),
 ];
 
 if ($addon_connecting) {
@@ -149,12 +151,13 @@ if ($addon_connecting) {
         $addon_refuse('gone', 'That code has been used or has run out - get a new one in ITFlow.');
     }
     $addon = browserAddonRow(browserAddonSecret($token));
+    mysqli_query($mysqli, "UPDATE browser_addons SET addon_version = '$addon_version' WHERE addon_id = " . intval($addon['addon_id']));
     logAudit('User Account', 'Edit', "$session_name connected the browser add-on in " . escapeSql($addon_name));
     $addon_answer(['token' => $token, 'session' => browserAddonSessionStart($addon, browserAddonMaster($addon['addon_vault'], $addon_key))] + $addon_about);
 }
 
-mysqli_query($mysqli, "UPDATE browser_addons SET addon_used_at = NOW(), addon_used_ip = '$session_ip' WHERE addon_id = " . intval($addon['addon_id']) . "
-    AND (addon_used_at IS NULL OR addon_used_at < NOW() - INTERVAL 1 MINUTE OR addon_used_ip <> '$session_ip')");
+mysqli_query($mysqli, "UPDATE browser_addons SET addon_used_at = NOW(), addon_used_ip = '$session_ip', addon_version = '$addon_version' WHERE addon_id = " . intval($addon['addon_id']) . "
+    AND (addon_used_at IS NULL OR addon_used_at < NOW() - INTERVAL 1 MINUTE OR addon_used_ip <> '$session_ip' OR addon_version <> '$addon_version')");
 
 if ($addon_action === 'unlock' || $addon_action === 'pin') {
     $addon_key = browserAddonSecret($_POST['key'] ?? '');
