@@ -20,7 +20,8 @@ const SETUP_UPLOAD_RECOMMENDED = 500 * 1024 * 1024;
 /*
  * The PHP extensions ITFlow can't run without - name => what it is for.
  * mysqli the database, intl money and dates, curl mail and outside calls,
- * mbstring text, gd images, xml mail and documents, openssl the encrypted
+ * mbstring text, iconv emails in charsets mbstring can't read (Windows-1256
+ * and a few others), gd images, xml mail and documents, openssl the encrypted
  * passwords and 2FA codes, fileinfo checking what an upload really is.
  */
 function setupRequiredExtensions() {
@@ -29,6 +30,7 @@ function setupRequiredExtensions() {
         'intl' => 'money, numbers and dates in your language',
         'curl' => 'mail and the services ITFlow talks to',
         'mbstring' => 'text in any language',
+        'iconv' => 'reading emails in older character sets',
         'gd' => 'logos, avatars and images',
         'xml' => 'mail and documents',
         'openssl' => 'the encrypted passwords and 2FA codes',
@@ -94,7 +96,7 @@ function setupChecks($root, $from_web = true) {
     foreach (setupRequiredExtensions() as $extension => $what) {
         $loaded = extension_loaded($extension);
         $required[] = setupCheck("PHP $extension extension", $loaded, $loaded ? 'Installed' : 'Not installed',
-            "Install it - <code>apt install php-$extension</code> on Debian and Ubuntu - and restart the web server. ITFlow uses it for $what.");
+            "Install it - <code>apt install php-$extension</code> on Debian and Ubuntu, or <code>phpenmod $extension</code> if it's there but turned off - and restart the web server. ITFlow uses it for $what.");
     }
 
     // config.php is written by the Database step, unless it is there already

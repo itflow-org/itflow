@@ -171,11 +171,11 @@ function mailUnprocessedState(array $row) {
 
 /*
  * The email from its copy, to show - ['fields' => [label => value], 'text', 'headers', 'attachments' => [names],
- * 'missing' => bool, 'too_big' => bool].
+ * 'missing' => bool, 'too_big' => bool, 'error' => why it couldn't be read, if it couldn't].
  */
 function mailUnprocessedRead(array $row) {
     $path = mailUnprocessedPath($row['email_unprocessed_file'] ?? '');
-    $out = ['fields' => [], 'text' => '', 'headers' => '', 'attachments' => [], 'missing' => $path === '' || !is_file($path), 'too_big' => false];
+    $out = ['fields' => [], 'text' => '', 'headers' => '', 'attachments' => [], 'missing' => $path === '' || !is_file($path), 'too_big' => false, 'error' => ''];
     if ($out['missing']) {
         return $out;
     }
@@ -215,7 +215,9 @@ function mailUnprocessedRead(array $row) {
             $out['attachments'][] = (string) ($part->filename() ?: 'attachment');
         }
     } catch (Throwable $e) {
+        // Pass the reason back, otherwise it looks like the email was just empty
         $out['text'] = '';
+        $out['error'] = $e->getMessage() ?: get_class($e);
     }
     return $out;
 }

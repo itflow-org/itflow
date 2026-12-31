@@ -86,7 +86,7 @@ function healthRequiredExtensions() {
         defined('FROM_SETUP') || define('FROM_SETUP', true); // the file's guard against being opened on its own
         require_once $file;
     }
-    return function_exists('setupRequiredExtensions') ? setupRequiredExtensions() : ['mysqli' => 'the database', 'intl' => 'money and dates', 'curl' => 'mail', 'mbstring' => 'text', 'gd' => 'images', 'xml' => 'mail and documents', 'openssl' => 'encryption', 'fileinfo' => 'uploads'];
+    return function_exists('setupRequiredExtensions') ? setupRequiredExtensions() : ['mysqli' => 'the database', 'intl' => 'money and dates', 'curl' => 'mail', 'mbstring' => 'text', 'iconv' => 'emails in older character sets', 'gd' => 'images', 'xml' => 'mail and documents', 'openssl' => 'encryption', 'fileinfo' => 'uploads'];
 }
 
 /** The host ITFlow's links use ($config_base_url), without a port or path - lower case. */
@@ -352,7 +352,7 @@ function healthPhpChecks() {
     }
     if ($missing) {
         foreach ($missing as $extension => $what) {
-            $items[] = healthItem("$extension extension", 'danger', 'Not installed', 'ITFlow uses it for ' . escapeHtml($what) . ' - <code>apt install php-' . escapeHtml($extension) . '</code> on Debian and Ubuntu, then restart the web server.');
+            $items[] = healthItem("$extension extension", 'danger', 'Not installed', 'ITFlow uses it for ' . escapeHtml($what) . ' - <code>apt install php-' . escapeHtml($extension) . '</code> on Debian and Ubuntu, or <code>phpenmod ' . escapeHtml($extension) . '</code> if it\'s there but turned off, then restart the web server.');
         }
     } else {
         $items[] = healthItem('Extensions', 'ok', 'All ' . count($extensions) . ' ITFlow needs');

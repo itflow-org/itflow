@@ -64,7 +64,11 @@ ob_start();
                 <i class="fas fa-fw fa-paperclip text-body-secondary me-1"></i><?= implode(', ', array_map('escapeHtml', $email['attachments'])) ?>
             </div>
         <?php } ?>
+        <?php if ($email['error'] !== '') { ?>
+            <div class="alert alert-warning small mb-0 text-break" data-unprocessed-error>It couldn't be read: <?= escapeHtml($email['error']) ?>. Download it to open it in your email program.</div>
+        <?php } else { ?>
         <div class="border rounded p-3 small text-break overflow-auto" style="white-space: pre-wrap; max-height: 50vh" data-unprocessed-text><?= $email['text'] !== '' ? escapeHtml($email['text']) : '<span class="text-body-secondary">It has no text to show.</span>' ?></div>
+        <?php } ?>
         <details class="mt-3 small">
             <summary class="text-body-secondary">Headers</summary>
             <pre class="mt-2 mb-0 p-2 bg-body-tertiary rounded small overflow-auto" style="max-height: 30vh"><?= escapeHtml($email['headers']) ?></pre>
